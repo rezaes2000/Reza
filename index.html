@@ -1,0 +1,3252 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>اپلیکیشن کتاب رشد</title>
+
+  <!-- فونت فارسی وزیرمتن از Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- کتابخانه Tailwind CSS با پشتیبانی از تم تاریک -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- کتابخانه Chart.js برای رسم نمودارهای پیشرفته -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       سیستم طراحی سبک و فوق‌روان Liquid Glass (بهینه برای 60fps در موبایل و دسکتاپ)
+    ========================================================================== */
+    :root {
+      --glass-surface: rgba(255, 255, 255, 0.62);
+      --glass-surface-strong: rgba(255, 255, 255, 0.76);
+      --glass-tile: rgba(255, 255, 255, 0.56);
+      --glass-tile-hover: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.74);
+      --glass-border-subtle: rgba(148, 163, 184, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.90);
+      --glass-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-tile-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-dock-shadow: 0 16px 40px -10px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --glass-pill-bg: rgba(241, 245, 249, 0.58);
+      --glass-input-bg: rgba(255, 255, 255, 0.64);
+    }
+
+    html.dark {
+      --glass-surface: rgba(15, 23, 42, 0.58);
+      --glass-surface-strong: rgba(15, 23, 42, 0.76);
+      --glass-tile: rgba(30, 41, 59, 0.48);
+      --glass-tile-hover: rgba(30, 41, 59, 0.70);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-subtle: rgba(255, 255, 255, 0.09);
+      --glass-highlight: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --glass-tile-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      --glass-dock-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      --glass-pill-bg: rgba(15, 23, 42, 0.52);
+      --glass-input-bg: rgba(15, 23, 42, 0.55);
+    }
+
+    * {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* پس‌زمینه ثابت مش گرادیان بدون انیمیشن سنگین (صفر لگ در اسکرول) */
+    .liquid-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #ecf3fb;
+      background-image:
+        radial-gradient(46% 42% at 88% 8%, rgba(56, 189, 248, 0.30) 0%, transparent 72%),
+        radial-gradient(44% 40% at 12% 14%, rgba(99, 102, 241, 0.24) 0%, transparent 70%),
+        radial-gradient(50% 45% at 78% 84%, rgba(168, 85, 247, 0.18) 0%, transparent 72%),
+        radial-gradient(42% 38% at 18% 82%, rgba(45, 212, 191, 0.22) 0%, transparent 70%),
+        linear-gradient(160deg, #f3f7fd 0%, #e7f0fb 52%, #edf2fc 100%);
+    }
+
+    html.dark .liquid-backdrop {
+      background-color: #060b16;
+      background-image:
+        radial-gradient(48% 42% at 88% 10%, rgba(14, 165, 233, 0.22) 0%, transparent 70%),
+        radial-gradient(46% 42% at 12% 16%, rgba(99, 102, 241, 0.24) 0%, transparent 70%),
+        radial-gradient(50% 44% at 80% 86%, rgba(139, 92, 246, 0.20) 0%, transparent 72%),
+        radial-gradient(44% 40% at 16% 84%, rgba(20, 184, 166, 0.16) 0%, transparent 70%),
+        linear-gradient(160deg, #050914 0%, #0b1327 52%, #070d1c 100%);
+    }
+
+    /* لایه‌های اصلی شیشه‌ای با blur بهینه (فقط روی کانتینرهای اصلی، نه داخل لیست‌ها) */
+    .glass-panel {
+      background: var(--glass-surface);
+      backdrop-filter: blur(14px) saturate(165%);
+      -webkit-backdrop-filter: blur(14px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-header {
+      background: var(--glass-surface-strong);
+      backdrop-filter: blur(16px) saturate(175%);
+      -webkit-backdrop-filter: blur(16px) saturate(175%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-dock {
+      background: var(--glass-surface-strong);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-dock-shadow);
+    }
+
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 60px -14px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    html.dark .glass-modal {
+      background: rgba(15, 23, 42, 0.82);
+      box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* کارت‌ها و ردیف‌های داخلی: شفاف و درخشان بدون backdrop-filter تودرتو (حفظ 60fps کامل) */
+    .glass-tile {
+      background: var(--glass-tile);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-tile-shadow);
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .glass-tile-interactive:hover {
+      background: var(--glass-tile-hover);
+      transform: translateY(-1px);
+    }
+
+    .glass-pill-track {
+      background: var(--glass-pill-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark .glass-pill-track {
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.32);
+    }
+
+    .glass-input {
+      background: var(--glass-input-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    html.dark .glass-input {
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(99, 102, 241, 0.65);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    html.dark select.glass-input option {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    /* کارت هیرو پیشرفت شیشه‌ای درخشان */
+    .glass-hero {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.88) 0%, rgba(37, 99, 235, 0.84) 52%, rgba(14, 165, 233, 0.82) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 14px 34px -10px rgba(59, 130, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    }
+
+    html.dark .glass-hero {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.78) 0%, rgba(37, 99, 235, 0.74) 52%, rgba(6, 182, 212, 0.66) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 18px 38px -12px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    /* دکمه‌های لیکویید پرانرژی */
+    .liquid-btn-primary {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.94), rgba(37, 99, 235, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+
+    .liquid-btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    }
+
+    .liquid-btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .liquid-btn-emerald {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.92), rgba(16, 185, 129, 0.90));
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.40);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .liquid-btn-emerald:hover {
+      transform: translateY(-1px);
+    }
+
+    /* تب فعال کپسولی درخشان */
+    .active-glass-pill {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.22), inset 0 1px 0 rgba(255, 255, 255, 1);
+      color: #4338ca;
+    }
+
+    html.dark .active-glass-pill {
+      background: rgba(99, 102, 241, 0.26);
+      border: 1px solid rgba(165, 180, 252, 0.34);
+      box-shadow: 0 4px 16px -4px rgba(99, 102, 241, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      color: #c7d2fe;
+    }
+
+    /* اسکرول‌بار شیشه‌ای مینیمال */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.42);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.65);
+    }
+
+    /* اسلایدر مدرن */
+    input[type="range"].liquid-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+      height: 6px;
+    }
+    input[type="range"].liquid-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #6366f1, #2563eb);
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.4);
+      cursor: pointer;
+    }
+
+    /* انیمیشن سبک و سریع جابه‌جایی تب‌ها */
+    .tab-panel {
+      animation: liquidFadeIn 0.2s ease-out;
+    }
+    @keyframes liquidFadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* تولتیپ شیشه‌ای اختصاصی نمودار */
+    #chartjs-custom-tooltip {
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      pointer-events: none;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* انیمیشن نقاط تایپینگ هوش مصنوعی */
+    .typing-dot {
+      animation: typingBounce 1.15s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+
+  <!-- پس‌زمینه ثابت مش گرادیان (سبک و بدون بار GPU اضافی) -->
+  <div class="liquid-backdrop" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       ۱. نوار شناور بالای صفحه با طراحی Liquid Glass
+  ========================================================================== -->
+  <div class="sticky top-2.5 sm:top-3.5 z-30 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+    <header class="glass-header rounded-3xl overflow-hidden">
+      <div class="px-3.5 sm:px-5 h-16 flex items-center justify-between gap-2">
+        <!-- برند و نام اپلیکیشن -->
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white flex items-center justify-center shrink-0 border border-white/40 shadow-[0_8px_18px_-4px_rgba(59,130,246,0.5),inset_0_1px_0_rgba(255,255,255,0.5)]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base lg:text-lg font-black tracking-tight text-slate-900 dark:text-white truncate">
+              اپلیکیشن کتاب رشد
+            </h1>
+            <p class="text-[11px] font-medium text-slate-600 dark:text-slate-300/80 truncate hidden sm:block">
+              تحلیل و برنامه‌ریزی هوشمند ۵۰ فصل · ۳۴۳ صفحه
+            </p>
+          </div>
+        </div>
+
+        <!-- ناوبری کپسولی دسکتاپ -->
+        <nav aria-label="ناوبری اصلی دسکتاپ" class="hidden md:flex items-center glass-pill-track p-1 rounded-full gap-1">
+          <button type="button" data-tab="analytics" class="desktop-tab-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>تحلیل و نمودارها</span>
+          </button>
+          <button type="button" data-tab="planner" class="desktop-tab-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>برنامه‌ریز هوشمند</span>
+          </button>
+          <button type="button" data-tab="chapters" class="desktop-tab-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-bold flex items-center gap-1.5 relative">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>فصل‌ها و تسلط</span>
+            <span id="desktopDueBadge" class="hidden px-1.5 py-0.5 text-[10px] font-black rounded-full bg-rose-500 text-white shadow-sm">۰</span>
+          </button>
+          <button type="button" data-tab="coach" class="desktop-tab-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>مربی هوشمند AI</span>
+          </button>
+        </nav>
+
+        <!-- ابزارهای سریع هدر: تایمر پومودورو + تغییر تم -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="pomodoroHeaderBtn"
+            type="button"
+            class="min-h-[42px] px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 glass-tile glass-tile-interactive text-indigo-700 dark:text-indigo-200"
+            title="تایمر پومودورو و کالیبراسیون سرعت مطالعه"
+          >
+            <span id="pomoHeaderDot" class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="pomoHeaderLabel" class="tabular-nums">۲۵:۰۰</span>
+          </button>
+
+          <button
+            id="themeToggleBtn"
+            type="button"
+            aria-label="تغییر حالت تاریک و روشن"
+            class="min-h-[42px] min-w-[42px] rounded-full glass-tile glass-tile-interactive text-slate-700 dark:text-amber-300 flex items-center justify-center"
+          >
+            <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- کشوی جمع‌شونده تایمر پومودورو و کالیبراسیون سرعت مطالعه -->
+      <div id="pomodoroBar" class="hidden border-t border-white/50 dark:border-white/10 bg-white/35 dark:bg-slate-900/35 px-3.5 sm:px-5 py-3.5 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+            <div class="flex items-center gap-2.5">
+              <div id="pomoDisplay" class="text-2xl sm:text-3xl font-black tracking-wider text-indigo-700 dark:text-indigo-200 glass-tile px-4 py-1.5 rounded-2xl tabular-nums">
+                ۲۵:۰۰
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="pomoStartPauseBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-2xl liquid-btn-primary text-white text-xs sm:text-sm font-bold">
+                  شروع تمرکز
+                </button>
+                <button id="pomoResetBtn" type="button" class="min-h-[44px] px-3 py-2 rounded-2xl glass-tile glass-tile-interactive text-slate-700 dark:text-slate-200 text-xs font-bold">
+                  ریست
+                </button>
+              </div>
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <select id="pomoChapterSelect" aria-label="انتخاب فصل برای تایمر پومودورو" class="w-full min-h-[44px] px-3.5 py-2 rounded-2xl glass-input text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">
+                <!-- گزینه‌ها توسط جاوااسکریپت پر می‌شوند -->
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center glass-pill-track p-1 rounded-full">
+              <button type="button" data-pomo-min="15" class="pomo-preset-btn min-h-[36px] px-2.5 rounded-full text-xs font-bold">۱۵د</button>
+              <button type="button" data-pomo-min="25" class="pomo-preset-btn min-h-[36px] px-2.5 rounded-full text-xs font-bold">۲۵د</button>
+              <button type="button" data-pomo-min="45" class="pomo-preset-btn min-h-[36px] px-2.5 rounded-full text-xs font-bold">۴۵د</button>
+              <button type="button" data-pomo-min="60" class="pomo-preset-btn min-h-[36px] px-2.5 rounded-full text-xs font-bold">۶۰د</button>
+            </div>
+            <button id="pomoLogSessionBtn" type="button" class="min-h-[44px] px-3.5 py-2 rounded-2xl liquid-btn-emerald text-white text-xs font-bold flex items-center gap-1.5">
+              <span>✓ ثبت جلسه و کالیبره سرعت</span>
+            </button>
+            <button id="pomoCloseBtn" type="button" aria-label="بستن نوار پومودورو" class="min-h-[44px] min-w-[44px] rounded-full glass-tile glass-tile-interactive text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- فرم درون‌خطی کالیبراسیون سرعت پس از اتمام یا ثبت جلسه -->
+        <div id="pomoCalibrateBox" class="hidden rounded-2xl bg-emerald-500/12 dark:bg-emerald-500/15 border border-emerald-400/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-emerald-950 dark:text-emerald-200 space-y-0.5">
+            <div class="font-extrabold">ثبت عملکرد جلسه مطالعه و محاسبه سرعت واقعی:</div>
+            <div id="pomoElapsedSummary" class="text-xs opacity-90">زمان ثبت‌شده: ۲۵ دقیقه</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="pomoPagesReadInput" class="text-xs font-bold text-emerald-950 dark:text-emerald-200">صفحات خوانده‌شده:</label>
+            <input id="pomoPagesReadInput" type="number" min="1" max="50" value="4" class="w-20 min-h-[44px] px-3 rounded-2xl glass-input text-center font-extrabold text-sm" />
+            <button id="pomoConfirmCalibrateBtn" type="button" class="min-h-[44px] px-4 rounded-2xl liquid-btn-emerald text-white text-xs font-bold">
+              ذخیره و کالیبره
+            </button>
+            <button id="pomoCancelCalibrateBtn" type="button" class="min-h-[44px] px-3 rounded-2xl glass-tile text-slate-700 dark:text-slate-200 text-xs font-bold">
+              بستن
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- =========================================================================
+       محتوای اصلی اپلیکیشن (۴ تب مجزا)
+  ========================================================================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 pb-28 md:pb-12">
+
+    <!-- =======================================================================
+         تب ۱: تحلیل و نمودارهای فوق‌پیشرفته (Analytics)
+    ======================================================================== -->
+    <section id="tab-analytics" class="tab-panel space-y-5 sm:space-y-6">
+
+      <!-- ردیف کارت‌های آماری زنده (Liquid KPI Cards) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <!-- کارت ۱: هیرو پیشرفت کل -->
+        <div class="col-span-2 md:col-span-1 xl:col-span-2 glass-hero text-white rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white/90">پیشرفت کل کتاب رشد</span>
+            <span id="kpiPercentBadge" class="px-2.5 py-0.5 rounded-full bg-white/25 border border-white/30 text-xs font-black">۰٪</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <div id="kpiStudiedPages" class="text-2xl sm:text-3xl font-black">۰ <span class="text-sm font-semibold text-white/80">/ ۳۴۳ ص</span></div>
+            <div id="kpiEstHoursLeft" class="text-xs font-bold text-white bg-black/15 border border-white/15 px-2.5 py-1 rounded-full">~۳۴.۳ ساعت مانده</div>
+          </div>
+          <div class="w-full h-2.5 bg-black/20 rounded-full overflow-hidden p-0.5">
+            <div id="kpiProgressBar" class="h-full bg-gradient-to-l from-emerald-300 via-cyan-200 to-white rounded-full transition-[width] duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- کارت ۲: میانگین و میانه -->
+        <div class="glass-panel rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400">میانگین / میانه</span>
+          <div class="mt-2">
+            <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">۶.۸۶ <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ص</span></div>
+            <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 mt-0.5">میانه: ۶ | SD: ۴.۱۷</div>
+          </div>
+        </div>
+
+        <!-- کارت ۳: پرحجم‌ترین فصل -->
+        <button type="button" onclick="openChapterInspector(9)" class="text-right glass-panel glass-tile-interactive rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400">پرحجم‌ترین (مگافصل)</span>
+          <div class="mt-2">
+            <div class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400">۲۶ صفحه</div>
+            <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate mt-0.5">فصل ۹: پیاژه</div>
+          </div>
+        </button>
+
+        <!-- کارت ۴: مرور امروز -->
+        <button type="button" onclick="jumpToDueReviews()" class="text-right glass-panel glass-tile-interactive rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400">نیازمند مرور امروز</span>
+          <div class="mt-2">
+            <div id="kpiDueTodayCount" class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400">۰ فصل</div>
+            <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">منحنی ابینگهاوس</div>
+          </div>
+        </button>
+
+        <!-- کارت ۵: سرعت مطالعه واقعی -->
+        <button type="button" onclick="togglePomodoroBar(true)" class="text-right glass-panel glass-tile-interactive rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400">سرعت مطالعه شما</span>
+          <div class="mt-2">
+            <div id="kpiSpeedDisplay" class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">۱۰ ص/ساعت</div>
+            <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">کالیبره با پومودورو</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- موتور تشخیص هوشمند گلوگاه‌ها (Smart Insights + تفکیک ۳ بخش) -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-black text-slate-900 dark:text-white">موتور تشخیص هوشمند گلوگاه‌ها و ساختار کتاب</h2>
+              <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">تحلیل آماری خودکار (Z-Score و پارتو) + فیلتر تعاملی بخش‌ها</p>
+            </div>
+          </div>
+          <button id="clearAnalyticsSectionBtn" type="button" class="hidden min-h-[42px] px-4 py-1.5 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-indigo-700 dark:text-indigo-300 self-start sm:self-auto">
+            نمایش همه ۵۰ فصل
+          </button>
+        </div>
+
+        <!-- ۳ بینش آماری هوشمند -->
+        <div id="smartInsightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <!-- نوار پیشرفت تجمعی ۳ بخش + کارت‌های کلیک‌پذیر -->
+        <div class="space-y-3 pt-1">
+          <div class="w-full h-3.5 glass-pill-track rounded-full overflow-hidden flex gap-0.5 p-0.5">
+            <div onclick="toggleAnalyticsSection('بخش اول')" class="h-full bg-gradient-to-l from-sky-500 to-blue-600 rounded-r-full cursor-pointer hover:opacity-85 transition-opacity" style="width: 3.8%" title="بخش اول: ۳.۸٪ (۱۳ صفحه)"></div>
+            <div onclick="toggleAnalyticsSection('بخش دوم')" class="h-full bg-gradient-to-l from-indigo-500 to-violet-600 cursor-pointer hover:opacity-85 transition-opacity" style="width: 54.5%" title="بخش دوم: ۵۴.۵٪ (۱۸۷ صفحه)"></div>
+            <div onclick="toggleAnalyticsSection('بخش سوم')" class="h-full bg-gradient-to-l from-emerald-500 to-teal-500 rounded-l-full cursor-pointer hover:opacity-85 transition-opacity" style="width: 41.7%" title="بخش سوم: ۴۱.۷٪ (۱۴۳ صفحه)"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" data-analytics-sec="بخش اول" onclick="toggleAnalyticsSection('بخش اول')" class="analytics-sec-card min-h-[44px] text-right rounded-2xl p-3.5 glass-tile glass-tile-interactive flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.65)]"></span>
+                  <span class="truncate">بخش اول: موضوعات اساسی</span>
+                </div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">فصل ۱ تا ۲ — ۱۳ صفحه</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-700 dark:text-blue-300 text-xs font-black shrink-0">۳.۸٪</span>
+            </button>
+
+            <button type="button" data-analytics-sec="بخش دوم" onclick="toggleAnalyticsSection('بخش دوم')" class="analytics-sec-card min-h-[44px] text-right rounded-2xl p-3.5 glass-tile glass-tile-interactive flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0 shadow-[0_0_8px_rgba(99,102,241,0.65)]"></span>
+                  <span class="truncate">بخش دوم: نظریه‌های رشد</span>
+                </div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">فصل ۳ تا ۲۹ — ۱۸۷ صفحه</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-700 dark:text-indigo-300 text-xs font-black shrink-0">۵۴.۵٪</span>
+            </button>
+
+            <button type="button" data-analytics-sec="بخش سوم" onclick="toggleAnalyticsSection('بخش سوم')" class="analytics-sec-card min-h-[44px] text-right rounded-2xl p-3.5 glass-tile glass-tile-interactive flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.65)]"></span>
+                  <span class="truncate">بخش سوم: ابعاد رشد و مرگ</span>
+                </div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">فصل ۳۰ تا ۵۰ — ۱۴۳ صفحه</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-700 dark:text-emerald-300 text-xs font-black shrink-0">۴۱.۷٪</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- مجموعه نمودارهای تعاملی با تب‌سوئیچر شیشه‌ای -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/40 dark:border-white/10 pb-4">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar glass-pill-track p-1 rounded-full">
+            <button type="button" data-chart-tab="line" class="chart-subtab-btn min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap">
+              ۱. نمودار خطی پیشرفته
+            </button>
+            <button type="button" data-chart-tab="pareto" class="chart-subtab-btn min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap">
+              ۲. توزیع و نمودار پارتو
+            </button>
+            <button type="button" data-chart-tab="domain" class="chart-subtab-btn min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap">
+              ۳. ماتریس رشد بخش سوم
+            </button>
+          </div>
+
+          <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
+            روی هر نقطه از نمودار خطی کلیک کنید تا کشوی جزئیات فصل باز شود.
+          </p>
+        </div>
+
+        <!-- زیرتب A: نمودار خطی پیشرفته -->
+        <div id="chartPanel-line" class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggleMeanBtn" type="button" class="chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border">
+              خط میانگین (۶.۸۶)
+            </button>
+            <button id="toggleMedianBtn" type="button" class="chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border">
+              خط میانه (۶)
+            </button>
+            <button id="toggleMaBtn" type="button" class="chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border">
+              میانگین متحرک ۵-فصلی
+            </button>
+            <button id="toggleCumBtn" type="button" class="chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border">
+              درصد انباشته کتاب (%)
+            </button>
+            <button id="toggleSmoothBtn" type="button" class="chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border">
+              حالت خط: مستقیم
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>بخش ۱</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>بخش ۲</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>بخش ۳</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-emerald-700"></span>فصل تکمیل‌شده</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400"><span class="w-4 border-t-2 border-dashed border-rose-500"></span>میانگین</span>
+            <span class="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400"><span class="w-4 border-t-2 border-dotted border-amber-500"></span>میانه / MA-5</span>
+          </div>
+
+          <div class="relative w-full h-[310px] sm:h-[400px] lg:h-[440px] glass-tile rounded-2xl p-2.5 sm:p-4">
+            <canvas id="advancedLineChart"></canvas>
+            <div id="chartjs-custom-tooltip" class="opacity-0 absolute top-0 left-0 text-white rounded-2xl p-3.5 min-w-[225px] max-w-[290px] text-right"></div>
+          </div>
+        </div>
+
+        <!-- زیرتب B: توزیع و نمودار پارتو -->
+        <div id="chartPanel-pareto" class="hidden space-y-5">
+          <div id="tierCardsContainer" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="lg:col-span-4 glass-tile rounded-2xl p-4 flex flex-col">
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mb-3">توزیع فراوانی سطوح حجم</h3>
+              <div class="relative flex-1 min-h-[240px]">
+                <canvas id="tierDistChart"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-8 glass-tile rounded-2xl p-4 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">نمودار پارتو (مرتب از پرحجم‌ترین + درصد تجمعی)</h3>
+                <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 shrink-0">۲۰ فصل اول ≈ ۶۰٪ کتاب</span>
+              </div>
+              <div class="relative flex-1 min-h-[280px] sm:min-h-[320px]">
+                <canvas id="paretoChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- زیرتب C: ماتریس رشد بخش سوم -->
+        <div id="chartPanel-domain" class="hidden space-y-5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-2xl p-3.5 bg-violet-500/12 border border-violet-400/35">
+              <div class="text-[11px] font-bold text-violet-700 dark:text-violet-300">رشد روانی-اجتماعی</div>
+              <div class="text-2xl font-black text-violet-950 dark:text-white mt-1">۵۵ صفحه</div>
+              <div class="text-[11px] text-violet-800/80 dark:text-violet-300/80">۷ فصل (۳۸.۵٪ بخش سوم)</div>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-sky-500/12 border border-sky-400/35">
+              <div class="text-[11px] font-bold text-sky-700 dark:text-sky-300">رشد شناختی</div>
+              <div class="text-2xl font-black text-sky-950 dark:text-white mt-1">۴۷ صفحه</div>
+              <div class="text-[11px] text-sky-800/80 dark:text-sky-300/80">۷ فصل (۳۲.۹٪ بخش سوم)</div>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-emerald-500/12 border border-emerald-400/35">
+              <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">رشد جسمانی</div>
+              <div class="text-2xl font-black text-emerald-950 dark:text-white mt-1">۲۶ صفحه</div>
+              <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">۵ فصل (۱۸.۲٪ بخش سوم)</div>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-amber-500/12 border border-amber-400/35">
+              <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">پیش از تولد و مرگ</div>
+              <div class="text-2xl font-black text-amber-950 dark:text-white mt-1">۱۵ صفحه</div>
+              <div class="text-[11px] text-amber-800/80 dark:text-amber-300/80">۲ فصل (۱۰.۵٪ بخش سوم)</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 glass-tile rounded-2xl p-4 flex flex-col">
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mb-3">سهم حوزه‌های رشدی در بخش سوم (۱۴۳ صفحه)</h3>
+              <div class="relative flex-1 min-h-[260px]">
+                <canvas id="domainDonutChart"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-7 glass-tile rounded-2xl p-4 flex flex-col">
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mb-3">روند حجم صفحات در مراحل زندگی (طفولیت تا پیری)</h3>
+              <div class="relative flex-1 min-h-[280px]">
+                <canvas id="lifespanTrendChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         تب ۲: موتور برنامه‌ریزی هوشمند روزبه‌روز (Smart Algorithmic Scheduler)
+    ======================================================================== -->
+    <section id="tab-planner" class="tab-panel hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/40 dark:border-white/10 pb-4">
+          <div>
+            <h2 class="text-base sm:text-xl font-black text-slate-900 dark:text-white">موتور برنامه‌ریزی هوشمند روزبه‌روز</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">تولید برنامه دقیق و متعادل بر اساس ظرفیت روزانه، سرعت مطالعه و الگوریتم چینش</p>
+          </div>
+          <button id="copyScheduleBtn" type="button" class="min-h-[44px] px-4 py-2.5 rounded-2xl liquid-btn-primary text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            <span>کپی برنامه برای تلگرام / یادداشت</span>
+          </button>
+        </div>
+
+        <!-- کنترل‌های عددی و سوئیچ‌ها -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- تعداد روزهای هدف -->
+          <div class="glass-tile rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="plannerDaysRange" class="text-slate-700 dark:text-slate-200">تعداد روزهای هدف</label>
+              <span id="plannerDaysVal" class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-black">۲۵ روز</span>
+            </div>
+            <input id="plannerDaysRange" type="range" min="7" max="60" value="25" class="w-full liquid-range cursor-pointer" />
+            <div class="flex items-center justify-between gap-1.5">
+              <button type="button" data-pdays="14" class="pdays-chip flex-1 min-h-[36px] rounded-xl glass-tile glass-tile-interactive text-[11px] font-bold">۱۴ روز</button>
+              <button type="button" data-pdays="25" class="pdays-chip flex-1 min-h-[36px] rounded-xl glass-tile glass-tile-interactive text-[11px] font-bold">۲۵ روز</button>
+              <button type="button" data-pdays="40" class="pdays-chip flex-1 min-h-[36px] rounded-xl glass-tile glass-tile-interactive text-[11px] font-bold">۴۰ روز</button>
+            </div>
+          </div>
+
+          <!-- سرعت مطالعه -->
+          <div class="glass-tile rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="plannerSpeedRange" class="text-slate-700 dark:text-slate-200">سرعت مطالعه (ص/ساعت)</label>
+              <span id="plannerSpeedVal" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-black">۱۰ صفحه</span>
+            </div>
+            <input id="plannerSpeedRange" type="range" min="4" max="25" step="0.5" value="10" class="w-full liquid-range cursor-pointer" />
+            <div class="text-[11px] text-slate-600 dark:text-slate-400">قابل کالیبره خودکار از طریق تایمر پومودورو</div>
+          </div>
+
+          <!-- محدوده فصل‌ها -->
+          <div class="glass-tile rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">دامنه فصل‌های برنامه</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="scopeRemainingBtn" type="button" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border">فقط باقی‌مانده</button>
+              <button id="scopeAllBtn" type="button" class="min-h-[44px] px-2 rounded-xl text-xs font-bold border">همه ۵۰ فصل</button>
+            </div>
+          </div>
+
+          <!-- روزهای مرور هفتگی -->
+          <div class="glass-tile rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">روز مرور و جبران هفتگی</span>
+            <button id="toggleWeeklyReviewBtn" type="button" class="min-h-[44px] px-3 rounded-xl text-xs font-bold border flex items-center justify-between">
+              <span>هر ۶ روز، ۱ روز مرور</span>
+              <span id="weeklyReviewPill" class="px-2 py-0.5 rounded-full text-[10px] font-black">فعال</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- انتخاب ۴ استراتژی چینش الگوریتمی -->
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-slate-700 dark:text-slate-300">انتخاب استراتژی چینش هوشمند:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button type="button" data-strategy="balanced" class="strategy-card min-h-[44px] text-right p-3.5 rounded-2xl border space-y-1">
+              <div class="text-xs sm:text-sm font-black">۱. متعادل و ترتیبی</div>
+              <p class="text-[11px] opacity-85 leading-relaxed">به ترتیب کتاب با تقسیم خودکار مگافصل‌ها (مثل پیاژه) در صورت نیاز</p>
+            </button>
+            <button type="button" data-strategy="pairing" class="strategy-card min-h-[44px] text-right p-3.5 rounded-2xl border space-y-1">
+              <div class="text-xs sm:text-sm font-black">۲. موجی و ضدخستگی</div>
+              <p class="text-[11px] opacity-85 leading-relaxed">جفت کردن هوشمند فصل‌های سنگین با فصل‌های کوتاه برای تعادل ذهنی</p>
+            </button>
+            <button type="button" data-strategy="frog" class="strategy-card min-h-[44px] text-right p-3.5 rounded-2xl border space-y-1">
+              <div class="text-xs sm:text-sm font-black">۳. سخت‌ترین‌ها اول</div>
+              <p class="text-[11px] opacity-85 leading-relaxed">شروع از پرحجم‌ترین فصل‌ها (پیاژه، فروید، اریکسون) برای سبک شدن سریع</p>
+            </button>
+            <button type="button" data-strategy="quickwins" class="strategy-card min-h-[44px] text-right p-3.5 rounded-2xl border space-y-1">
+              <div class="text-xs sm:text-sm font-black">۴. بردهای سریع</div>
+              <p class="text-[11px] opacity-85 leading-relaxed">شروع از فصل‌های کوتاه برای انگیزه بالا و افزایش سریع تعداد تیک‌ها</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- نوار خلاصه برنامه تولیدشده -->
+        <div id="plannerSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-white/40 dark:border-white/10"></div>
+      </div>
+
+      <!-- خروجی کارت‌های روزبه‌روز برنامه -->
+      <div id="scheduleDaysGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- =======================================================================
+         تب ۳: مدیریت هوشمند فصل‌ها، تسلط و مرور فاصله‌دار (Chapters & Leitner)
+    ======================================================================== -->
+    <section id="tab-chapters" class="tab-panel hidden space-y-5">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 space-y-4">
+        <!-- هدر و ابزارهای مدیریت داده -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-xl font-black text-slate-900 dark:text-white">مدیریت هوشمند فصل‌ها، تسلط و مرور فاصله‌دار</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              نمایش <span id="chaptersVisibleCount" class="font-extrabold text-indigo-600 dark:text-indigo-300">۵۰</span> فصل از ۵۰ فصل | منحنی ابینگهاوس (۱، ۳، ۷، ۱۴، ۳۰ روز)
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="exportCsvBtn" type="button" class="min-h-[42px] px-3.5 py-2 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-400/35 text-xs font-bold transition-colors">
+              خروجی اکسل CSV
+            </button>
+            <button id="exportJsonBtn" type="button" class="min-h-[42px] px-3.5 py-2 rounded-full bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 dark:text-indigo-300 border border-indigo-400/35 text-xs font-bold transition-colors">
+              بکاپ JSON
+            </button>
+            <label class="min-h-[42px] px-3.5 py-2 rounded-full glass-tile glass-tile-interactive text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer inline-flex items-center">
+              <span>بازیابی JSON</span>
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="openResetModalBtn" type="button" class="min-h-[42px] px-3.5 py-2 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/35 text-xs font-bold transition-colors">
+              ریست پیشرفت
+            </button>
+          </div>
+        </div>
+
+        <!-- فیلترهای جستجو، بخش، وضعیت، حجم و مرتب‌سازی -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div class="relative lg:col-span-4">
+            <input id="chapterSearchInput" type="text" placeholder="جستجو در عنوان، شماره فصل یا یادداشت..." class="w-full min-h-[44px] pr-10 pl-9 rounded-2xl glass-input text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400" />
+            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <button id="clearChapterSearchBtn" type="button" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center">✕</button>
+          </div>
+
+          <select id="filterSectionSelect" aria-label="فیلتر بخش" class="lg:col-span-2 min-h-[44px] px-3 rounded-2xl glass-input text-xs font-bold text-slate-800 dark:text-slate-100">
+            <option value="all">همه بخش‌ها (۵۰)</option>
+            <option value="بخش اول">بخش اول (۲)</option>
+            <option value="بخش دوم">بخش دوم (۲۷)</option>
+            <option value="بخش سوم">بخش سوم (۲۱)</option>
+          </select>
+
+          <select id="filterStatusSelect" aria-label="فیلتر وضعیت" class="lg:col-span-2 min-h-[44px] px-3 rounded-2xl glass-input text-xs font-bold text-slate-800 dark:text-slate-100">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="unread">نخوانده</option>
+            <option value="reading">در حال مطالعه</option>
+            <option value="done">خوانده‌شده</option>
+            <option value="due">نیازمند مرور امروز</option>
+          </select>
+
+          <select id="filterTierSelect" aria-label="فیلتر سطح حجم" class="lg:col-span-2 min-h-[44px] px-3 rounded-2xl glass-input text-xs font-bold text-slate-800 dark:text-slate-100">
+            <option value="all">همه حجم‌ها</option>
+            <option value="short">کوتاه (۲-۴ ص)</option>
+            <option value="medium">متوسط (۵-۸ ص)</option>
+            <option value="heavy">سنگین (۹-۱۲ ص)</option>
+            <option value="mega">مگافصل (۱۳+ ص)</option>
+          </select>
+
+          <select id="sortChaptersSelect" aria-label="مرتب‌سازی" class="lg:col-span-2 min-h-[44px] px-3 rounded-2xl glass-input text-xs font-bold text-slate-800 dark:text-slate-100">
+            <option value="chapter-asc">ترتیب کتاب (۱ تا ۵۰)</option>
+            <option value="pages-desc">پرحجم‌ترین به کم‌حجم</option>
+            <option value="pages-asc">کم‌حجم‌ترین به پرحجم</option>
+            <option value="mastery-asc">کمترین تسلط اول</option>
+            <option value="due-first">مرورهای فوری اول</option>
+          </select>
+        </div>
+
+        <!-- نمای کارتی موبایل -->
+        <div id="chaptersMobileCards" class="md:hidden space-y-3"></div>
+
+        <!-- نمای جدولی دسکتاپ -->
+        <div class="hidden md:block overflow-x-auto rounded-2xl glass-tile">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-white/45 dark:bg-slate-900/50 border-b border-white/50 dark:border-white/10 text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                <th class="py-3.5 px-3 w-20">فصل</th>
+                <th class="py-3.5 px-3">عنوان و بخش</th>
+                <th class="py-3.5 px-3 w-28 text-center">حجم / بازه</th>
+                <th class="py-3.5 px-3 w-36 text-center">وضعیت</th>
+                <th class="py-3.5 px-3 w-36 text-center">تسلط (۱-۵)</th>
+                <th class="py-3.5 px-3 w-44 text-center">مرور فاصله‌دار</th>
+                <th class="py-3.5 px-3 w-24 text-center">جزئیات</th>
+              </tr>
+            </thead>
+            <tbody id="chaptersDesktopTableBody" class="divide-y divide-slate-200/50 dark:divide-white/10 text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- وضعیت خالی -->
+        <div id="chaptersEmptyState" class="hidden py-10 text-center space-y-3 rounded-2xl glass-tile border-dashed">
+          <p class="text-sm font-bold text-slate-700 dark:text-slate-300">هیچ فصلی با این فیلترها پیدا نشد.</p>
+          <button id="resetChapterFiltersBtn" type="button" class="min-h-[44px] px-5 py-2 rounded-full liquid-btn-primary text-white text-xs font-bold">پاک کردن فیلترها</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         تب ۴: مربی هوشمند مطالعه (AI Study Coach با Gemini API)
+    ======================================================================== -->
+    <section id="tab-coach" class="tab-panel hidden space-y-4">
+      <div class="glass-panel rounded-3xl overflow-hidden flex flex-col min-h-[68vh] max-h-[82vh]">
+        <!-- هدر مربی هوشمند و کانتکست زنده کاربر -->
+        <div class="p-4 sm:p-5 glass-hero text-white space-y-3 rounded-t-3xl border-x-0 border-t-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-lg font-black">مربی هوشمند اپلیکیشن کتاب رشد (Gemini AI)</h2>
+                <p class="text-[11px] sm:text-xs text-white/85">متصل به داده‌های زنده پیشرفت، تسلط و سرعت مطالعه شما</p>
+              </div>
+            </div>
+            <button id="clearChatBtn" type="button" class="min-h-[40px] px-3.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/25 text-xs font-bold transition-colors shrink-0">
+              گفتگوی جدید
+            </button>
+          </div>
+
+          <div id="aiLiveContextBar" class="flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+        </div>
+
+        <!-- دکمه‌های پرامپت سریع -->
+        <div class="px-4 py-3 bg-white/30 dark:bg-slate-900/35 border-b border-white/40 dark:border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button type="button" data-quick-prompt="تحلیل هوشمند وضعیت فعلی من و پیشنهاد گام بعدی" class="quick-prompt-btn min-h-[40px] px-3.5 py-1.5 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+            📊 تحلیل وضعیت فعلی و گام بعدی
+          </button>
+          <button type="button" data-quick-prompt="استراتژی مطالعه مگافصل پیاژه (۲۶ صفحه) بدون فراموشی" class="quick-prompt-btn min-h-[40px] px-3.5 py-1.5 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+            🧠 استراتژی مگافصل پیاژه (۲۶ ص)
+          </button>
+          <button type="button" data-quick-prompt="مقایسه شباهت‌ها و تفاوت‌های فروید، اریکسون و ماهلر برای کنکور ارشد" class="quick-prompt-btn min-h-[40px] px-3.5 py-1.5 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+            ⚖️ مقایسه فروید، اریکسون و ماهلر
+          </button>
+          <button type="button" data-quick-prompt="طراحی برنامه مرور دقیق برای فصل‌های کم‌تسلط و نیازمند مرور من" class="quick-prompt-btn min-h-[40px] px-3.5 py-1.5 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+            🔁 برنامه مرور فصل‌های کم‌تسلط
+          </button>
+        </div>
+
+        <!-- لیست پیام‌های چت -->
+        <div id="aiChatMessages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+
+        <!-- نوار ارسال پیام -->
+        <form id="aiChatForm" class="p-3 sm:p-4 bg-white/35 dark:bg-slate-900/45 border-t border-white/40 dark:border-white/10 flex items-center gap-2">
+          <input
+            id="aiChatInput"
+            type="text"
+            autocomplete="off"
+            placeholder="سؤال درسی، مقایسه نظریه‌ها یا درخواست برنامه‌ریزی بپرسید..."
+            class="flex-1 min-h-[48px] px-4 rounded-full glass-input text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400"
+          />
+          <button id="aiSendBtn" type="submit" class="min-h-[48px] px-5 rounded-full liquid-btn-primary disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold shrink-0 flex items-center gap-1.5">
+            <span>ارسال</span>
+            <svg class="w-4 h-4 rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       داک شناور Liquid Glass پایین صفحه ویژه موبایل (Mobile Floating Dock)
+  ========================================================================== -->
+  <nav aria-label="ناوبری پایین موبایل" class="md:hidden fixed bottom-3 inset-x-3 z-30 glass-dock rounded-[26px] p-1.5">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button type="button" data-tab="analytics" class="mobile-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>تحلیل</span>
+      </button>
+      <button type="button" data-tab="planner" class="mobile-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>برنامه‌ریز</span>
+      </button>
+      <button type="button" data-tab="chapters" class="mobile-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold relative">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>فصل‌ها</span>
+        <span id="mobileDueBadge" class="hidden absolute top-1 left-4 px-1.5 py-0.2 text-[9px] font-black rounded-full bg-rose-500 text-white shadow-sm">۰</span>
+      </button>
+      <button type="button" data-tab="coach" class="mobile-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span>مربی AI</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =========================================================================
+       مودال شیشه‌ای جزئیات فصل (Chapter Inspector Modal)
+  ========================================================================== -->
+  <div id="chapterInspectorModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div class="w-full sm:max-w-xl glass-modal rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- هدر مودال -->
+      <div class="p-4 sm:p-5 border-b border-white/45 dark:border-white/10 flex items-start justify-between gap-3">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="inspChapterNum" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-black">فصل ۹</span>
+            <span id="inspSectionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border">بخش دوم</span>
+            <span id="inspDomainBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-800 dark:text-amber-300 text-xs font-bold"></span>
+          </div>
+          <h3 id="inspTitle" class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">عنوان فصل</h3>
+        </div>
+        <button id="closeInspectorBtn" type="button" aria-label="بستن جزئیات فصل" class="min-h-[42px] min-w-[42px] rounded-full glass-tile glass-tile-interactive text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- بدنه قابل اسکرول مودال -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="glass-tile rounded-2xl p-2.5">
+            <div class="text-[11px] text-slate-600 dark:text-slate-400">حجم و بازه</div>
+            <div id="inspPagesInfo" class="text-sm font-black text-slate-900 dark:text-white mt-0.5">۲۶ ص</div>
+            <div id="inspRangeInfo" class="text-[10px] text-slate-500 dark:text-slate-400">ص ۷۳ تا ۹۸</div>
+          </div>
+          <div class="glass-tile rounded-2xl p-2.5">
+            <div class="text-[11px] text-slate-600 dark:text-slate-400">تخمین زمان</div>
+            <div id="inspEstTime" class="text-sm font-black text-indigo-600 dark:text-indigo-300 mt-0.5">۲ ساعت و ۳۶د</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400">طبق سرعت شما</div>
+          </div>
+          <div class="glass-tile rounded-2xl p-2.5">
+            <div class="text-[11px] text-slate-600 dark:text-slate-400">نسبت به میانگین</div>
+            <div id="inspZInfo" class="text-sm font-black text-rose-600 dark:text-rose-400 mt-0.5">۳.۷۹ برابر</div>
+            <div id="inspZSub" class="text-[10px] text-slate-500 dark:text-slate-400">Z = +۴.۵۹</div>
+          </div>
+        </div>
+
+        <!-- کنترل وضعیت مطالعه -->
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-300">وضعیت مطالعه:</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-insp-status="unread" class="insp-status-btn min-h-[44px] rounded-2xl text-xs font-bold border">نخوانده</button>
+            <button type="button" data-insp-status="reading" class="insp-status-btn min-h-[44px] rounded-2xl text-xs font-bold border">در حال مطالعه</button>
+            <button type="button" data-insp-status="done" class="insp-status-btn min-h-[44px] rounded-2xl text-xs font-bold border">خوانده‌شده ✓</button>
+          </div>
+        </div>
+
+        <!-- امتیاز تسلط + مرور فاصله‌دار -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="glass-tile rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span>امتیاز تسلط شما</span>
+              <span id="inspMasteryLabel" class="text-amber-600 dark:text-amber-400">۰ از ۵</span>
+            </div>
+            <div id="inspStarsContainer" class="flex items-center justify-center gap-1"></div>
+          </div>
+
+          <div class="glass-tile rounded-2xl p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">مرور فاصله‌دار:</span>
+              <span id="inspNextReviewBadge" class="font-extrabold text-indigo-600 dark:text-indigo-300">ثبت نشده</span>
+            </div>
+            <button id="inspRecordReviewBtn" type="button" class="min-h-[44px] w-full rounded-2xl liquid-btn-emerald text-white text-xs font-bold">
+              ✓ ثبت مرور امروز (ابینگهاوس)
+            </button>
+          </div>
+        </div>
+
+        <!-- یادداشت شخصی -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="inspNotesInput" class="text-xs font-bold text-slate-700 dark:text-slate-300">یادداشت شخصی و نکات کلیدی شما:</label>
+            <span id="inspNotesSavedHint" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold opacity-0 transition-opacity">ذخیره شد ✓</span>
+          </div>
+          <textarea id="inspNotesInput" rows="3" placeholder="کلیدواژه‌ها، نکات تستی مهم یا خلاصه این فصل را بنویسید (ذخیره خودکار)..." class="w-full p-3.5 rounded-2xl glass-input text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-500"></textarea>
+        </div>
+
+        <!-- دکمه‌های هوشمند: پومودورو و راهنمای AI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="inspStartPomoBtn" type="button" class="min-h-[46px] px-4 rounded-2xl glass-tile glass-tile-interactive text-slate-900 dark:text-white text-xs font-extrabold flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>شروع پومودورو برای این فصل</span>
+          </button>
+          <button id="inspAskAiBtn" type="button" class="min-h-[46px] px-4 rounded-2xl liquid-btn-primary text-white text-xs font-extrabold flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>نکات کلیدی و راهنمای مطالعه AI</span>
+          </button>
+        </div>
+
+        <!-- کادر پاسخ زنده هوش مصنوعی داخل مودال -->
+        <div id="inspAiResultBox" class="hidden rounded-2xl p-4 bg-indigo-500/10 border border-indigo-400/35 text-xs sm:text-sm leading-relaxed space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       مودال شیشه‌ای تایید بازنشانی داده‌ها (بدون confirm)
+  ========================================================================== -->
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-sm glass-modal rounded-3xl p-5 space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/35 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      </div>
+      <div class="text-center space-y-1.5">
+        <h3 class="text-base font-black text-slate-900 dark:text-white">بازنشانی کامل اطلاعات مطالعه؟</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          تمامی وضعیت‌های مطالعه، امتیازهای تسلط، تاریخ مرورها و یادداشت‌های شخصی پاک خواهند شد. پیشنهاد می‌شود ابتدا بکاپ JSON بگیرید.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="cancelResetModalBtn" type="button" class="min-h-[44px] rounded-2xl glass-tile glass-tile-interactive text-slate-800 dark:text-slate-200 text-xs font-bold">انصراف</button>
+        <button id="confirmResetModalBtn" type="button" class="min-h-[44px] rounded-2xl bg-gradient-to-l from-rose-600 to-rose-500 hover:opacity-95 text-white text-xs font-bold shadow-md">بله، پاک شود</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       اعلان شناور شیشه‌ای (Liquid Glass Toast)
+  ========================================================================== -->
+  <div id="toastEl" role="status" aria-live="polite" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:right-auto sm:left-5 z-50 transform translate-y-24 opacity-0 pointer-events-none transition-[transform,opacity] duration-300 glass-dock text-slate-900 dark:text-white text-xs sm:text-sm font-bold px-4 py-3.5 rounded-2xl flex items-center gap-2.5">
+    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+    <span id="toastText">عملیات انجام شد.</span>
+  </div>
+
+  <!-- =========================================================================
+       اسکریپت کامل اپلیکیشن کتاب رشد
+  ========================================================================== -->
+  <script>
+    // =========================================================================
+    // ۱. داده‌های دقیق ۵۰ فصل کتاب «روان‌شناسی رشد» (مجموع ۳۴۳ صفحه)
+    // =========================================================================
+    const CHAPTERS_DATA = [
+      // بخش اول: موضوعات اساسی در روان‌شناسی رشد (۱۳ صفحه)
+      { chapter: 1, section: "بخش اول", title: "درآمدی بر روان‌شناسی رشد", start: 17, end: 25, pages: 9 },
+      { chapter: 2, section: "بخش اول", title: "روش‌های پژوهش در روان‌شناسی رشد", start: 26, end: 29, pages: 4 },
+
+      // بخش دوم: نظریه‌های رشد (۱۸۷ صفحه)
+      { chapter: 3, section: "بخش دوم", title: "نخستین نظریه‌ها: پیش‌ساخت‌گرایی، لاک و روسو", start: 30, end: 35, pages: 6 },
+      { chapter: 4, section: "بخش دوم", title: "نظریهٔ رسش‌گرایی گزل", start: 36, end: 41, pages: 6 },
+      { chapter: 5, section: "بخش دوم", title: "نظریهٔ والن", start: 42, end: 47, pages: 6 },
+      { chapter: 6, section: "بخش دوم", title: "نظریه‌های کردارشناسی و دلبستگی", start: 48, end: 59, pages: 12 },
+      { chapter: 7, section: "بخش دوم", title: "فلسفهٔ تربیتی مونته‌سوری", start: 60, end: 64, pages: 5 },
+      { chapter: 8, section: "بخش دوم", title: "نظریهٔ ارگانیسمی-تطبیقی ورنر", start: 65, end: 72, pages: 8 },
+      { chapter: 9, section: "بخش دوم", title: "نظریهٔ شناختی-رشدی پیاژه", start: 73, end: 98, pages: 26 },
+      { chapter: 10, section: "بخش دوم", title: "رویکردهای شناختی: پردازش اطلاعات، نوپیاژه‌ای و علوم عصب‌نگر شناختی", start: 99, end: 103, pages: 5 },
+      { chapter: 11, section: "بخش دوم", title: "مراحل رشد اخلاقی کلبرگ", start: 104, end: 114, pages: 11 },
+      { chapter: 12, section: "بخش دوم", title: "نظریه‌های یادگیری", start: 115, end: 122, pages: 8 },
+      { chapter: 13, section: "بخش دوم", title: "نظریهٔ یادگیری اجتماعی بندورا", start: 123, end: 129, pages: 7 },
+      { chapter: 14, section: "بخش دوم", title: "نظریهٔ تاریخی-اجتماعی ویگوتسکی", start: 130, end: 139, pages: 10 },
+      { chapter: 15, section: "بخش دوم", title: "نظریهٔ بازتاب‌شناسی تحولی لئونتیف", start: 140, end: 144, pages: 5 },
+      { chapter: 16, section: "بخش دوم", title: "نظریهٔ زیست-بوم‌شناختی برنر", start: 145, end: 149, pages: 5 },
+      { chapter: 17, section: "بخش دوم", title: "نظریهٔ زبان چامسکی", start: 150, end: 154, pages: 5 },
+      { chapter: 18, section: "بخش دوم", title: "نظریهٔ روان‌تحلیلی فروید", start: 155, end: 166, pages: 12 },
+      { chapter: 19, section: "بخش دوم", title: "نظریهٔ آنا فروید", start: 167, end: 172, pages: 6 },
+      { chapter: 20, section: "بخش دوم", title: "نظریهٔ کلاین", start: 173, end: 175, pages: 3 },
+      { chapter: 21, section: "بخش دوم", title: "نظریهٔ اشپیتز", start: 176, end: 178, pages: 3 },
+      { chapter: 22, section: "بخش دوم", title: "نظریهٔ هارتمن", start: 179, end: 181, pages: 3 },
+      { chapter: 23, section: "بخش دوم", title: "نظریهٔ روانی-اجتماعی اریکسون", start: 182, end: 192, pages: 11 },
+      { chapter: 24, section: "بخش دوم", title: "نظریهٔ تفرّد-جدایی ماهلر", start: 193, end: 198, pages: 6 },
+      { chapter: 25, section: "بخش دوم", title: "مطالعهٔ بتلهایم دربارهٔ درخودماندگی", start: 199, end: 200, pages: 2 },
+      { chapter: 26, section: "بخش دوم", title: "شاختل و تجربه‌های دوران کودکی", start: 201, end: 203, pages: 3 },
+      { chapter: 27, section: "بخش دوم", title: "نظریهٔ یونگ", start: 204, end: 207, pages: 4 },
+      { chapter: 28, section: "بخش دوم", title: "روان‌شناسی انسان‌گرا", start: 208, end: 211, pages: 4 },
+      { chapter: 29, section: "بخش دوم", title: "بازی و تقلید", start: 212, end: 216, pages: 5 },
+
+      // بخش سوم: رشد شناختی، هیجانی، جسمانی و مرگ (۱۴۳ صفحه)
+      { chapter: 30, section: "بخش سوم", title: "شکل‌گیری یک زندگی جدید", start: 217, end: 227, pages: 11, domain: "پیش از تولد", stage: "پیش از تولد" },
+      { chapter: 31, section: "بخش سوم", title: "رشد شناختی در طفولیت و نوپایی", start: 228, end: 237, pages: 10, domain: "شناختی", stage: "طفولیت و نوپایی" },
+      { chapter: 32, section: "بخش سوم", title: "رشد شناختی در اوایل کودکی", start: 238, end: 246, pages: 9, domain: "شناختی", stage: "اوایل کودکی" },
+      { chapter: 33, section: "بخش سوم", title: "رشد شناختی در اواسط کودکی", start: 247, end: 255, pages: 9, domain: "شناختی", stage: "اواسط کودکی" },
+      { chapter: 34, section: "بخش سوم", title: "رشد شناختی در نوجوانی", start: 256, end: 259, pages: 4, domain: "شناختی", stage: "نوجوانی" },
+      { chapter: 35, section: "بخش سوم", title: "رشد شناختی در جوانی", start: 260, end: 265, pages: 6, domain: "شناختی", stage: "جوانی" },
+      { chapter: 36, section: "بخش سوم", title: "رشد شناختی در میانسالی", start: 266, end: 269, pages: 4, domain: "شناختی", stage: "میانسالی" },
+      { chapter: 37, section: "بخش سوم", title: "رشد شناختی در پیری", start: 270, end: 274, pages: 5, domain: "شناختی", stage: "پیری" },
+      { chapter: 38, section: "بخش سوم", title: "رشد روانی-اجتماعی در طفولیت و نوپایی", start: 275, end: 284, pages: 10, domain: "روانی-اجتماعی", stage: "طفولیت و نوپایی" },
+      { chapter: 39, section: "بخش سوم", title: "رشد روانی-اجتماعی در اوایل کودکی", start: 285, end: 295, pages: 11, domain: "روانی-اجتماعی", stage: "اوایل کودکی" },
+      { chapter: 40, section: "بخش سوم", title: "رشد روانی-اجتماعی در اواسط کودکی", start: 296, end: 300, pages: 5, domain: "روانی-اجتماعی", stage: "اواسط کودکی" },
+      { chapter: 41, section: "بخش سوم", title: "رشد روانی-اجتماعی در نوجوانی", start: 301, end: 307, pages: 7, domain: "روانی-اجتماعی", stage: "نوجوانی" },
+      { chapter: 42, section: "بخش سوم", title: "رشد روانی-اجتماعی در جوانی", start: 308, end: 313, pages: 6, domain: "روانی-اجتماعی", stage: "جوانی" },
+      { chapter: 43, section: "بخش سوم", title: "رشد روانی-اجتماعی در میانسالی", start: 314, end: 321, pages: 8, domain: "روانی-اجتماعی", stage: "میانسالی" },
+      { chapter: 44, section: "بخش سوم", title: "رشد روانی-اجتماعی در پیری", start: 322, end: 329, pages: 8, domain: "روانی-اجتماعی", stage: "پیری" },
+      { chapter: 45, section: "بخش سوم", title: "رشد جسمانی در طفولیت و نوپایی", start: 330, end: 339, pages: 10, domain: "جسمانی", stage: "طفولیت و نوپایی" },
+      { chapter: 46, section: "بخش سوم", title: "رشد جسمانی در اوایل و اواسط کودکی", start: 340, end: 342, pages: 3, domain: "جسمانی", stage: "اوایل و اواسط کودکی" },
+      { chapter: 47, section: "بخش سوم", title: "رشد جسمانی در نوجوانی و جوانی", start: 343, end: 346, pages: 4, domain: "جسمانی", stage: "نوجوانی و جوانی" },
+      { chapter: 48, section: "بخش سوم", title: "رشد جسمانی در میانسالی", start: 347, end: 350, pages: 4, domain: "جسمانی", stage: "میانسالی" },
+      { chapter: 49, section: "بخش سوم", title: "رشد جسمانی در پیری", start: 351, end: 355, pages: 5, domain: "جسمانی", stage: "پیری" },
+      { chapter: 50, section: "بخش سوم", title: "مواجهه با مرگ و سوگواری", start: 356, end: 359, pages: 4, domain: "پایان زندگی", stage: "پایان زندگی" }
+    ];
+
+    // محاسبات آماری دقیق پایه
+    const TOTAL_PAGES = CHAPTERS_DATA.reduce((sum, c) => sum + c.pages, 0); // 343
+    const MEAN_PAGES = TOTAL_PAGES / CHAPTERS_DATA.length; // 6.86
+    const SORTED_PAGES_ASC = [...CHAPTERS_DATA].map(c => c.pages).sort((a, b) => a - b);
+    const MEDIAN_PAGES = (SORTED_PAGES_ASC[24] + SORTED_PAGES_ASC[25]) / 2; // 6
+    const STD_DEV_PAGES = Math.sqrt(
+      CHAPTERS_DATA.reduce((acc, c) => acc + Math.pow(c.pages - MEAN_PAGES, 2), 0) / CHAPTERS_DATA.length
+    ); // ~4.17
+    const EBBINGHAUS_INTERVALS = [1, 3, 7, 14, 30];
+    const STORAGE_KEY = "ravan_roshd_pro_state_v2";
+
+    // =========================================================================
+    // ۲. توابع کمکی فارسی، تاریخ شمسی و محاسبات زمان
+    // =========================================================================
+    function toFaDigits(value) {
+      const fa = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+      return String(value).replace(/\d/g, d => fa[Number(d)]);
+    }
+
+    function toEnDigits(str) {
+      const fa = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+      const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+      return String(str)
+        .replace(/[۰-۹]/g, w => fa.indexOf(w))
+        .replace(/[٠-٩]/g, w => ar.indexOf(w));
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(isoDate, days) {
+      const parts = isoDate.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function diffDaysISO(fromISO, toISO) {
+      if (!fromISO || !toISO) return null;
+      const a = new Date(fromISO + "T00:00:00");
+      const b = new Date(toISO + "T00:00:00");
+      return Math.round((b - a) / 86400000);
+    }
+
+    function formatJalaliShort(isoDate) {
+      if (!isoDate) return "—";
+      try {
+        const d = new Date(isoDate + "T12:00:00");
+        return new Intl.DateTimeFormat('fa-IR', { month: 'short', day: 'numeric' }).format(d);
+      } catch {
+        return toFaDigits(isoDate);
+      }
+    }
+
+    function formatDurationFa(hoursFloat) {
+      const totalMins = Math.max(5, Math.round(hoursFloat * 60));
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (h === 0) return `${toFaDigits(m)} دقیقه`;
+      if (m === 0) return `${toFaDigits(h)} ساعت`;
+      return `${toFaDigits(h)} ساعت و ${toFaDigits(m)} دقیقه`;
+    }
+
+    function getVolumeTier(pages) {
+      if (pages <= 4) return { key: "short", label: "کوتاه", color: "#10b981", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30" };
+      if (pages <= 8) return { key: "medium", label: "متوسط", color: "#3b82f6", cls: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-400/30" };
+      if (pages <= 12) return { key: "heavy", label: "سنگین", color: "#f59e0b", cls: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30" };
+      return { key: "mega", label: "مگافصل", color: "#f43f5e", cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-400/30" };
+    }
+
+    function getSectionStyle(section) {
+      if (section === "بخش اول") return { hex: "#2563eb", badge: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-400/35" };
+      if (section === "بخش دوم") return { hex: "#4f46e5", badge: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-400/35" };
+      return { hex: "#059669", badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/35" };
+    }
+
+    // =========================================================================
+    // ۳. مدیریت وضعیت کل اپلیکیشن (State + LocalStorage)
+    // =========================================================================
+    function createDefaultPersistedState() {
+      return {
+        theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? "dark" : "light",
+        readingSpeed: 10,
+        plannerDays: 25,
+        plannerStrategy: "balanced",
+        plannerOnlyRemaining: true,
+        plannerWeeklyReview: true,
+        progress: {}
+      };
+    }
+
+    function loadPersistedState() {
+      const def = createDefaultPersistedState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        return {
+          ...def,
+          ...parsed,
+          progress: parsed && typeof parsed.progress === 'object' ? parsed.progress : {}
+        };
+      } catch {
+        return def;
+      }
+    }
+
+    const appState = loadPersistedState();
+
+    const uiState = {
+      activeTab: "analytics",
+      activeChartTab: "line",
+      analyticsSectionFilter: "all",
+      lineOpts: {
+        showMean: true,
+        showMedian: false,
+        showMa: true,
+        showCumulative: false,
+        smooth: false
+      },
+      chapterFilters: {
+        search: "",
+        section: "all",
+        status: "all",
+        tier: "all",
+        sort: "chapter-asc"
+      },
+      inspectedChapter: null,
+      lastGeneratedSchedule: [],
+      chatHistory: []
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch {
+        // در صورت محدودیت حافظه مرورگر، بی‌صدا رد شود
+      }
+    }
+
+    function getChapterProgress(chNum) {
+      return appState.progress[chNum] || {
+        status: "unread",
+        mastery: 0,
+        reviewStage: 0,
+        lastStudiedAt: null,
+        nextReviewAt: null,
+        notes: ""
+      };
+    }
+
+    function isChapterDueForReview(chNum) {
+      const p = getChapterProgress(chNum);
+      if (p.status !== "done" || !p.nextReviewAt) return false;
+      return p.nextReviewAt <= getTodayISO();
+    }
+
+    function updateChapterProgress(chNum, patch) {
+      const current = getChapterProgress(chNum);
+      const updated = { ...current, ...patch };
+      const today = getTodayISO();
+
+      if (patch.status === "done" && current.status !== "done") {
+        updated.lastStudiedAt = today;
+        updated.reviewStage = 0;
+        updated.nextReviewAt = addDaysISO(today, EBBINGHAUS_INTERVALS[0]);
+        if (!updated.mastery) updated.mastery = 3;
+      } else if (patch.status && patch.status !== "done") {
+        updated.nextReviewAt = null;
+      }
+
+      appState.progress[chNum] = updated;
+      saveState();
+      refreshAllViews();
+    }
+
+    function recordSpacedReviewToday(chNum) {
+      const current = getChapterProgress(chNum);
+      const today = getTodayISO();
+      const nextStage = Math.min(EBBINGHAUS_INTERVALS.length - 1, current.status === "done" ? (current.reviewStage || 0) + 1 : 0);
+      const intervalDays = EBBINGHAUS_INTERVALS[nextStage];
+
+      appState.progress[chNum] = {
+        ...current,
+        status: "done",
+        mastery: Math.min(5, Math.max(current.mastery || 0, 3) + (current.mastery < 5 ? 1 : 0)),
+        reviewStage: nextStage,
+        lastStudiedAt: today,
+        nextReviewAt: addDaysISO(today, intervalDays)
+      };
+      saveState();
+      refreshAllViews();
+      showToast(`مرور فصل ${toFaDigits(chNum)} ثبت شد! مرور بعدی: ${toFaDigits(intervalDays)} روز دیگر.`);
+    }
+
+    // =========================================================================
+    // ۴. اعلان شناور (Toast) و کپی کلیپ‌بورد سازگار با iFrame
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = "success") {
+      const el = document.getElementById("toastEl");
+      const txt = document.getElementById("toastText");
+      const dot = document.getElementById("toastDot");
+      if (!el || !txt) return;
+
+      txt.textContent = message;
+      dot.className = "w-2.5 h-2.5 rounded-full shrink-0 " + (type === "error" ? "bg-rose-500" : type === "warn" ? "bg-amber-500" : "bg-emerald-500");
+
+      el.classList.remove("translate-y-24", "opacity-0", "pointer-events-none");
+      el.classList.add("translate-y-0", "opacity-100");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("translate-y-24", "opacity-0", "pointer-events-none");
+        el.classList.remove("translate-y-0", "opacity-100");
+      }, 3200);
+    }
+
+    function copyTextSafe(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // ۵. مدیریت تم تاریک/روشن و ناوبری تب‌ها
+    // =========================================================================
+    function applyTheme() {
+      const root = document.documentElement;
+      if (appState.theme === "dark") {
+        root.classList.add("dark");
+      } else {
+        root.classList.remove("dark");
+      }
+      if (uiState.activeTab === "analytics") {
+        renderActiveAnalyticsChart();
+      }
+    }
+
+    function switchMainTab(tabName) {
+      uiState.activeTab = tabName;
+      ["analytics", "planner", "chapters", "coach"].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        if (panel) panel.classList.toggle("hidden", t !== tabName);
+      });
+
+      document.querySelectorAll(".desktop-tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = "desktop-tab-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-bold flex items-center gap-1.5 relative transition-colors " + (
+          active
+            ? "active-glass-pill"
+            : "text-slate-700 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-white"
+        );
+      });
+
+      document.querySelectorAll(".mobile-tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = "mobile-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold relative transition-colors " + (
+          active
+            ? "active-glass-pill"
+            : "text-slate-600 dark:text-slate-400"
+        );
+      });
+
+      if (tabName === "analytics") {
+        setTimeout(() => renderActiveAnalyticsChart(), 40);
+      } else if (tabName === "planner") {
+        renderPlannerView();
+      } else if (tabName === "chapters") {
+        renderChaptersView();
+      } else if (tabName === "coach") {
+        renderAiContextBar();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function jumpToDueReviews() {
+      uiState.chapterFilters.status = "due";
+      document.getElementById("filterStatusSelect").value = "due";
+      switchMainTab("chapters");
+    }
+
+    // =========================================================================
+    // ۶. تایمر پومودورو + صدای زنگ Web Audio + کالیبراسیون خودکار سرعت
+    // =========================================================================
+    const pomoState = {
+      totalSeconds: 25 * 60,
+      remainingSeconds: 25 * 60,
+      elapsedSeconds: 0,
+      running: false,
+      timerId: null,
+      chapterNum: 9
+    };
+
+    function playChimeSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.5);
+        });
+      } catch {
+        // در صورت بلاک بودن صدا توسط مرورگر، بی‌صدا رد شود
+      }
+    }
+
+    function formatTimerMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${toFaDigits(String(m).padStart(2, '0'))}:${toFaDigits(String(s).padStart(2, '0'))}`;
+    }
+
+    function updatePomodoroUI() {
+      const str = formatTimerMMSS(pomoState.remainingSeconds);
+      document.getElementById("pomoDisplay").textContent = str;
+      document.getElementById("pomoHeaderLabel").textContent = str;
+      const startBtn = document.getElementById("pomoStartPauseBtn");
+      startBtn.textContent = pomoState.running ? "توقف موقت" : (pomoState.elapsedSeconds > 0 ? "ادامه تمرکز" : "شروع تمرکز");
+
+      const dot = document.getElementById("pomoHeaderDot");
+      dot.className = "w-2 h-2 rounded-full " + (pomoState.running ? "bg-emerald-500 animate-pulse" : "bg-indigo-500");
+
+      document.querySelectorAll(".pomo-preset-btn").forEach(btn => {
+        const isCurrent = Number(btn.dataset.pomoMin) * 60 === pomoState.totalSeconds;
+        btn.className = "pomo-preset-btn min-h-[36px] px-2.5 rounded-full text-xs font-bold transition-colors " + (
+          isCurrent
+            ? "active-glass-pill"
+            : "text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-white"
+        );
+      });
+    }
+
+    function togglePomodoroBar(forceOpen = null) {
+      const bar = document.getElementById("pomodoroBar");
+      if (!bar) return;
+      if (forceOpen === true) bar.classList.remove("hidden");
+      else if (forceOpen === false) bar.classList.add("hidden");
+      else bar.classList.toggle("hidden");
+    }
+
+    function startPomodoroForChapter(chNum) {
+      pomoState.chapterNum = chNum;
+      const sel = document.getElementById("pomoChapterSelect");
+      if (sel) sel.value = String(chNum);
+      togglePomodoroBar(true);
+      if (!pomoState.running) togglePomoRun();
+      showToast(`تایمر تمرکز برای فصل ${toFaDigits(chNum)} آماده شد.`);
+    }
+
+    function togglePomoRun() {
+      if (pomoState.running) {
+        clearInterval(pomoState.timerId);
+        pomoState.running = false;
+      } else {
+        if (pomoState.remainingSeconds <= 0) {
+          pomoState.remainingSeconds = pomoState.totalSeconds;
+        }
+        pomoState.running = true;
+        pomoState.timerId = setInterval(() => {
+          pomoState.remainingSeconds--;
+          pomoState.elapsedSeconds++;
+          updatePomodoroUI();
+          if (pomoState.remainingSeconds <= 0) {
+            clearInterval(pomoState.timerId);
+            pomoState.running = false;
+            playChimeSound();
+            updatePomodoroUI();
+            openPomoCalibrationBox();
+            showToast("جلسه پومودورو تمام شد! سرعت مطالعه را کالیبره کنید.");
+          }
+        }, 1000);
+      }
+      updatePomodoroUI();
+    }
+
+    function openPomoCalibrationBox() {
+      const box = document.getElementById("pomoCalibrateBox");
+      const mins = Math.max(1, Math.round((pomoState.elapsedSeconds || pomoState.totalSeconds) / 60));
+      const ch = CHAPTERS_DATA.find(c => c.chapter === Number(pomoState.chapterNum)) || CHAPTERS_DATA[0];
+      document.getElementById("pomoElapsedSummary").textContent =
+        `فصل ${toFaDigits(ch.chapter)} (${ch.title}) — زمان مطالعه ثبت‌شده: ${toFaDigits(mins)} دقیقه`;
+      const suggestedPages = Math.min(ch.pages, Math.max(1, Math.round((mins / 60) * appState.readingSpeed)));
+      document.getElementById("pomoPagesReadInput").value = suggestedPages;
+      box.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // ۷. بخش اول: تحلیل، بینش‌های هوشمند و ۳ نمودار Chart.js
+    // =========================================================================
+    let chartInstances = {
+      line: null,
+      tier: null,
+      pareto: null,
+      domainDonut: null,
+      lifespan: null
+    };
+
+    function getAnalyticsChapters() {
+      if (uiState.analyticsSectionFilter === "all") return CHAPTERS_DATA;
+      return CHAPTERS_DATA.filter(c => c.section === uiState.analyticsSectionFilter);
+    }
+
+    function updateKPIsAndInsights() {
+      let studiedPages = 0;
+      let doneCount = 0;
+      let dueCount = 0;
+
+      CHAPTERS_DATA.forEach(c => {
+        const p = getChapterProgress(c.chapter);
+        if (p.status === "done") {
+          studiedPages += c.pages;
+          doneCount++;
+        }
+        if (isChapterDueForReview(c.chapter)) {
+          dueCount++;
+        }
+      });
+
+      const remainingPages = TOTAL_PAGES - studiedPages;
+      const pct = Math.round((studiedPages / TOTAL_PAGES) * 100);
+      const estHours = (remainingPages / appState.readingSpeed).toFixed(1);
+
+      document.getElementById("kpiPercentBadge").textContent = `${toFaDigits(pct)}٪`;
+      document.getElementById("kpiStudiedPages").innerHTML = `${toFaDigits(studiedPages)} <span class="text-sm font-semibold text-white/80">/ ۳۴۳ ص</span>`;
+      document.getElementById("kpiEstHoursLeft").textContent = `~${toFaDigits(estHours)} ساعت مانده`;
+      document.getElementById("kpiProgressBar").style.width = `${pct}%`;
+      document.getElementById("kpiDueTodayCount").textContent = `${toFaDigits(dueCount)} فصل`;
+      document.getElementById("kpiSpeedDisplay").textContent = `${toFaDigits(appState.readingSpeed)} ص/ساعت`;
+
+      ["desktopDueBadge", "mobileDueBadge"].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.textContent = toFaDigits(dueCount);
+        b.classList.toggle("hidden", dueCount === 0);
+      });
+
+      const piagetRatio = (26 / MEAN_PAGES).toFixed(2);
+      const piagetZ = ((26 - MEAN_PAGES) / STD_DEV_PAGES).toFixed(2);
+      const top10Sum = [...CHAPTERS_DATA].sort((a, b) => b.pages - a.pages).slice(0, 10).reduce((s, c) => s + c.pages, 0);
+      const top10Pct = ((top10Sum / TOTAL_PAGES) * 100).toFixed(1);
+      const heavyChapters = CHAPTERS_DATA.filter(c => c.pages >= 10).length;
+
+      document.getElementById("smartInsightsGrid").innerHTML = `
+        <div onclick="openChapterInspector(9)" class="cursor-pointer rounded-2xl p-3.5 bg-rose-500/10 border border-rose-400/35 hover:bg-rose-500/15 transition-colors">
+          <div class="flex items-center justify-between text-xs font-black text-rose-700 dark:text-rose-300">
+            <span>⚠️ گلوگاه اصلی کتاب (Z-Score)</span>
+            <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-[10px]">Z = +${toFaDigits(piagetZ)}</span>
+          </div>
+          <p class="text-xs text-slate-800 dark:text-slate-200 mt-1.5 leading-relaxed">
+            <strong>فصل ۹ (پیاژه)</strong> با ۲۶ صفحه معادل <strong>${toFaDigits(piagetRatio)} برابر میانگین</strong> است. پیشنهاد: مطالعه در ۲ جلسه مجزا.
+          </p>
+        </div>
+
+        <div class="rounded-2xl p-3.5 bg-indigo-500/10 border border-indigo-400/35">
+          <div class="flex items-center justify-between text-xs font-black text-indigo-700 dark:text-indigo-300">
+            <span>📈 اثر پارتو در حجم کتاب</span>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-[10px]">۲۰٪ فصل‌ها = ${toFaDigits(top10Pct)}٪</span>
+          </div>
+          <p class="text-xs text-slate-800 dark:text-slate-200 mt-1.5 leading-relaxed">
+            تنها <strong>۱۰ فصل پرحجم اول</strong> برابر <strong>${toFaDigits(top10Sum)} صفحه</strong> (${toFaDigits(top10Pct)}٪ کل کتاب) هستند و ${toFaDigits(heavyChapters)} فصل ۱۰ صفحه یا بیشتر دارند.
+          </p>
+        </div>
+
+        <div class="rounded-2xl p-3.5 bg-emerald-500/10 border border-emerald-400/35">
+          <div class="flex items-center justify-between text-xs font-black text-emerald-700 dark:text-emerald-300">
+            <span>🎯 تخمین هوشمند تکمیل</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[10px]">${toFaDigits(doneCount)} از ۵۰ فصل</span>
+          </div>
+          <p class="text-xs text-slate-800 dark:text-slate-200 mt-1.5 leading-relaxed">
+            با سرعت <strong>${toFaDigits(appState.readingSpeed)} ص/ساعت</strong>، مطالعه ${toFaDigits(remainingPages)} صفحه باقی‌مانده حدود <strong>${formatDurationFa(remainingPages / appState.readingSpeed)}</strong> زمان می‌برد.
+          </p>
+        </div>
+      `;
+    }
+
+    function toggleAnalyticsSection(sectionName) {
+      uiState.analyticsSectionFilter = uiState.analyticsSectionFilter === sectionName ? "all" : sectionName;
+      document.getElementById("clearAnalyticsSectionBtn").classList.toggle("hidden", uiState.analyticsSectionFilter === "all");
+
+      document.querySelectorAll(".analytics-sec-card").forEach(card => {
+        const sec = card.dataset.analyticsSec;
+        const active = sec === uiState.analyticsSectionFilter;
+        card.classList.toggle("ring-2", active);
+        card.classList.toggle("ring-indigo-500", active);
+      });
+
+      renderActiveAnalyticsChart();
+    }
+
+    function switchChartSubTab(sub) {
+      uiState.activeChartTab = sub;
+      ["line", "pareto", "domain"].forEach(k => {
+        document.getElementById(`chartPanel-${k}`).classList.toggle("hidden", k !== sub);
+      });
+      document.querySelectorAll(".chart-subtab-btn").forEach(btn => {
+        const active = btn.dataset.chartTab === sub;
+        btn.className = "chart-subtab-btn min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors " + (
+          active
+            ? "active-glass-pill"
+            : "text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-white"
+        );
+      });
+      renderActiveAnalyticsChart();
+    }
+
+    function updateLineOptionButtons() {
+      const styleToggle = (id, active, activeCls) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = "chart-opt-btn min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors " + (
+          active
+            ? activeCls
+            : "glass-tile text-slate-600 dark:text-slate-300"
+        );
+      };
+      styleToggle("toggleMeanBtn", uiState.lineOpts.showMean, "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/45");
+      styleToggle("toggleMedianBtn", uiState.lineOpts.showMedian, "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/45");
+      styleToggle("toggleMaBtn", uiState.lineOpts.showMa, "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-400/45");
+      styleToggle("toggleCumBtn", uiState.lineOpts.showCumulative, "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-400/45");
+      styleToggle("toggleSmoothBtn", uiState.lineOpts.smooth, "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-400/45");
+      document.getElementById("toggleSmoothBtn").textContent = uiState.lineOpts.smooth ? "حالت خط: منحنی نرم" : "حالت خط: مستقیم";
+    }
+
+    function getChartColors() {
+      const isDark = appState.theme === "dark";
+      return {
+        grid: isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(148, 163, 184, 0.22)",
+        tick: isDark ? "#cbd5e1" : "#475569",
+        title: isDark ? "#e2e8f0" : "#334155"
+      };
+    }
+
+    const referenceLinesPlugin = {
+      id: "referenceLinesPlugin",
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+
+        const drawRef = (val, color, dash, label, alignRight) => {
+          const yPos = scales.y.getPixelForValue(val);
+          if (yPos < chartArea.top || yPos > chartArea.bottom) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash(dash);
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = color;
+          ctx.moveTo(chartArea.left, yPos);
+          ctx.lineTo(chartArea.right, yPos);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = "700 10px Vazirmatn, sans-serif";
+          const tw = ctx.measureText(label).width + 14;
+          const x = alignRight ? chartArea.right - tw - 6 : chartArea.left + 6;
+          const y = yPos - 22;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.roundRect(x, y, tw, 18, 9);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, x + tw / 2, y + 9.5);
+          ctx.restore();
+        };
+
+        if (uiState.lineOpts.showMean) {
+          drawRef(MEAN_PAGES, "#e11d48", [6, 5], `میانگین: ${toFaDigits("6.86")}`, false);
+        }
+        if (uiState.lineOpts.showMedian) {
+          drawRef(MEDIAN_PAGES, "#d97706", [3, 4], `میانه: ${toFaDigits(MEDIAN_PAGES)}`, true);
+        }
+      }
+    };
+
+    function externalLineTooltip(context) {
+      const { chart, tooltip } = context;
+      const el = document.getElementById("chartjs-custom-tooltip");
+      if (!el) return;
+      if (tooltip.opacity === 0) {
+        el.style.opacity = "0";
+        return;
+      }
+
+      const idx = tooltip.dataPoints?.[0]?.dataIndex;
+      const items = getAnalyticsChapters();
+      const item = items[idx];
+      if (!item) return;
+
+      const prog = getChapterProgress(item.chapter);
+      const statusText = prog.status === "done" ? "✓ خوانده‌شده" : prog.status === "reading" ? "◐ در حال مطالعه" : "○ نخوانده";
+      const statusColor = prog.status === "done" ? "text-emerald-300" : prog.status === "reading" ? "text-amber-300" : "text-slate-300";
+
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="px-2 py-0.5 rounded-full bg-indigo-500/35 border border-indigo-300/30 text-indigo-100 text-[11px] font-black">فصل ${toFaDigits(item.chapter)}</span>
+          <span class="text-[11px] text-slate-300">${item.section}</span>
+        </div>
+        <div class="text-xs font-extrabold text-white leading-snug mb-2">${item.title}</div>
+        <div class="pt-1.5 border-t border-white/15 flex items-center justify-between text-[11px]">
+          <span class="text-slate-300">ص ${toFaDigits(item.start)} تا ${toFaDigits(item.end)}</span>
+          <span class="text-sm font-black text-white">${toFaDigits(item.pages)} صفحه</span>
+        </div>
+        <div class="mt-1 flex items-center justify-between text-[10px]">
+          <span class="${statusColor} font-bold">${statusText}</span>
+          <span class="text-sky-300">کلیک برای جزئیات ◂</span>
+        </div>
+      `;
+
+      const rect = chart.canvas.getBoundingClientRect();
+      const w = el.offsetWidth || 240;
+      const h = el.offsetHeight || 115;
+      let left = tooltip.caretX - w / 2;
+      if (left < 6) left = 6;
+      if (left + w > rect.width - 6) left = rect.width - w - 6;
+      let top = tooltip.caretY - h - 14;
+      if (top < 6) top = tooltip.caretY + 14;
+
+      el.style.opacity = "1";
+      el.style.transform = `translate(${left}px, ${top}px)`;
+    }
+
+    function renderAdvancedLineChart() {
+      const canvas = document.getElementById("advancedLineChart");
+      if (!canvas || typeof Chart === "undefined") return;
+      if (chartInstances.line) chartInstances.line.destroy();
+
+      const items = getAnalyticsChapters();
+      const colors = getChartColors();
+      const isMobile = window.innerWidth < 640;
+
+      const ma5 = items.map((_, i) => {
+        const start = Math.max(0, i - 2);
+        const end = Math.min(items.length - 1, i + 2);
+        let sum = 0, cnt = 0;
+        for (let k = start; k <= end; k++) { sum += items[k].pages; cnt++; }
+        return Number((sum / cnt).toFixed(2));
+      });
+
+      const scopeTotal = items.reduce((s, c) => s + c.pages, 0) || 1;
+      let running = 0;
+      const cumPct = items.map(c => {
+        running += c.pages;
+        return Number(((running / scopeTotal) * 100).toFixed(1));
+      });
+
+      const pointBg = items.map(c => getChapterProgress(c.chapter).status === "done" ? "#10b981" : getSectionStyle(c.section).hex);
+      const pointBorder = items.map(c => getChapterProgress(c.chapter).status === "done" ? "#065f46" : "#ffffff");
+      const pointRadii = items.map(c => {
+        if (getChapterProgress(c.chapter).status === "done") return isMobile ? 5 : 6;
+        return isMobile ? 3.2 : 4.2;
+      });
+
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 0, 380);
+      grad.addColorStop(0, "rgba(79, 70, 229, 0.28)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.02)");
+
+      const datasets = [
+        {
+          label: "حجم صفحه",
+          data: items.map(c => c.pages),
+          yAxisID: "y",
+          borderColor: "#4f46e5",
+          borderWidth: isMobile ? 2 : 2.5,
+          backgroundColor: grad,
+          fill: true,
+          tension: uiState.lineOpts.smooth ? 0.35 : 0,
+          pointBackgroundColor: pointBg,
+          pointBorderColor: pointBorder,
+          pointBorderWidth: 2,
+          pointRadius: pointRadii,
+          pointHoverRadius: 8,
+          segment: {
+            borderColor: seg => {
+              const target = items[seg.p1DataIndex];
+              return target ? getSectionStyle(target.section).hex : "#4f46e5";
+            }
+          }
+        }
+      ];
+
+      if (uiState.lineOpts.showMa) {
+        datasets.push({
+          label: "میانگین متحرک ۵-فصلی",
+          data: ma5,
+          yAxisID: "y",
+          borderColor: "#8b5cf6",
+          borderWidth: 2,
+          borderDash: [5, 4],
+          fill: false,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 4
+        });
+      }
+
+      if (uiState.lineOpts.showCumulative) {
+        datasets.push({
+          label: "درصد انباشته کتاب",
+          data: cumPct,
+          yAxisID: "y1",
+          borderColor: "#06b6d4",
+          borderWidth: 2,
+          fill: false,
+          tension: 0.25,
+          pointRadius: 0,
+          pointHoverRadius: 4
+        });
+      }
+
+      chartInstances.line = new Chart(ctx, {
+        type: "line",
+        data: { labels: items.map(c => toFaDigits(c.chapter)), datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          onClick: (_e, elements) => {
+            if (elements && elements.length > 0) {
+              const ch = items[elements[0].index];
+              if (ch) openChapterInspector(ch.chapter);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false, external: externalLineTooltip }
+          },
+          scales: {
+            x: {
+              grid: { color: colors.grid, drawBorder: false },
+              ticks: {
+                color: colors.tick,
+                autoSkip: true,
+                maxRotation: 0,
+                maxTicksLimit: isMobile ? 10 : 25,
+                font: { family: "Vazirmatn", size: isMobile ? 10 : 11, weight: "600" }
+              },
+              title: { display: true, text: "شماره فصل", color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "700" } }
+            },
+            y: {
+              position: "right",
+              beginAtZero: true,
+              suggestedMax: 28,
+              grid: { color: colors.grid, drawBorder: false },
+              ticks: {
+                color: colors.tick,
+                stepSize: isMobile ? 5 : 4,
+                font: { family: "Vazirmatn", size: isMobile ? 10 : 11, weight: "600" },
+                callback: v => toFaDigits(v)
+              },
+              title: { display: !isMobile, text: "تعداد صفحات", color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "700" } }
+            },
+            y1: {
+              display: uiState.lineOpts.showCumulative,
+              position: "left",
+              min: 0,
+              max: 100,
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: "#06b6d4",
+                font: { family: "Vazirmatn", size: 10, weight: "700" },
+                callback: v => `${toFaDigits(v)}٪`
+              }
+            }
+          }
+        },
+        plugins: [referenceLinesPlugin]
+      });
+    }
+
+    function renderParetoAndDistCharts() {
+      const colors = getChartColors();
+      const tiers = {
+        short: { label: "کوتاه (۲-۴ ص)", items: [], color: "#10b981" },
+        medium: { label: "متوسط (۵-۸ ص)", items: [], color: "#3b82f6" },
+        heavy: { label: "سنگین (۹-۱۲ ص)", items: [], color: "#f59e0b" },
+        mega: { label: "مگافصل (۱۳+ ص)", items: [], color: "#f43f5e" }
+      };
+      CHAPTERS_DATA.forEach(c => tiers[getVolumeTier(c.pages).key].items.push(c));
+
+      document.getElementById("tierCardsContainer").innerHTML = Object.values(tiers).map(t => {
+        const sumP = t.items.reduce((s, c) => s + c.pages, 0);
+        return `
+          <div class="glass-tile rounded-2xl p-3.5">
+            <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${t.color}"></span>
+              <span>${t.label}</span>
+            </div>
+            <div class="text-xl font-black text-slate-900 dark:text-white mt-1.5">${toFaDigits(t.items.length)} فصل</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-400">مجموع ${toFaDigits(sumP)} صفحه (${toFaDigits(((sumP/TOTAL_PAGES)*100).toFixed(1))}٪)</div>
+          </div>
+        `;
+      }).join("");
+
+      const tierCanvas = document.getElementById("tierDistChart");
+      if (tierCanvas) {
+        if (chartInstances.tier) chartInstances.tier.destroy();
+        chartInstances.tier = new Chart(tierCanvas.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: Object.values(tiers).map(t => t.label),
+            datasets: [{
+              data: Object.values(tiers).map(t => t.items.length),
+              backgroundColor: Object.values(tiers).map(t => t.color),
+              borderWidth: 2,
+              borderColor: appState.theme === "dark" ? "rgba(15,23,42,0.8)" : "rgba(255,255,255,0.85)"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "58%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "600" }, boxWidth: 12 }
+              },
+              tooltip: {
+                rtl: true,
+                callbacks: { label: ctx => ` ${ctx.label}: ${toFaDigits(ctx.raw)} فصل` }
+              }
+            }
+          }
+        });
+      }
+
+      const paretoCanvas = document.getElementById("paretoChart");
+      if (paretoCanvas) {
+        if (chartInstances.pareto) chartInstances.pareto.destroy();
+        const sorted = [...CHAPTERS_DATA].sort((a, b) => b.pages - a.pages);
+        let acc = 0;
+        const cumData = sorted.map(c => {
+          acc += c.pages;
+          return Number(((acc / TOTAL_PAGES) * 100).toFixed(1));
+        });
+
+        chartInstances.pareto = new Chart(paretoCanvas.getContext("2d"), {
+          data: {
+            labels: sorted.map(c => `ف${toFaDigits(c.chapter)}`),
+            datasets: [
+              {
+                type: "bar",
+                label: "صفحات",
+                data: sorted.map(c => c.pages),
+                backgroundColor: sorted.map(c => getVolumeTier(c.pages).color),
+                borderRadius: 5,
+                yAxisID: "y"
+              },
+              {
+                type: "line",
+                label: "درصد تجمعی",
+                data: cumData,
+                borderColor: "#6366f1",
+                borderWidth: 2.2,
+                pointRadius: 0,
+                tension: 0.3,
+                yAxisID: "y1"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "700" } } },
+              tooltip: {
+                rtl: true,
+                callbacks: {
+                  title: items => {
+                    const ch = sorted[items[0].dataIndex];
+                    return `فصل ${toFaDigits(ch.chapter)}: ${ch.title}`;
+                  },
+                  label: ctx => ctx.datasetIndex === 0 ? ` حجم: ${toFaDigits(ctx.raw)} صفحه` : ` تجمعی: ${toFaDigits(ctx.raw)}٪`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: colors.tick, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 10 : 25, font: { family: "Vazirmatn", size: 10 } }
+              },
+              y: {
+                position: "right",
+                grid: { color: colors.grid },
+                ticks: { color: colors.tick, callback: v => toFaDigits(v), font: { family: "Vazirmatn", size: 10 } }
+              },
+              y1: {
+                position: "left",
+                min: 0,
+                max: 100,
+                grid: { drawOnChartArea: false },
+                ticks: { color: "#6366f1", callback: v => `${toFaDigits(v)}٪`, font: { family: "Vazirmatn", size: 10 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderDomainMatrixCharts() {
+      const colors = getChartColors();
+      const donutCanvas = document.getElementById("domainDonutChart");
+      if (donutCanvas) {
+        if (chartInstances.domainDonut) chartInstances.domainDonut.destroy();
+        chartInstances.domainDonut = new Chart(donutCanvas.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: ["روانی-اجتماعی (۵۵ ص)", "شناختی (۴۷ ص)", "جسمانی (۲۶ ص)", "پیش از تولد و مرگ (۱۵ ص)"],
+            datasets: [{
+              data: [55, 47, 26, 15],
+              backgroundColor: ["#7c3aed", "#0284c7", "#059669", "#d97706"],
+              borderWidth: 2,
+              borderColor: appState.theme === "dark" ? "rgba(15,23,42,0.8)" : "rgba(255,255,255,0.85)"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "55%",
+            plugins: {
+              legend: { position: "bottom", labels: { color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "600" }, boxWidth: 12 } },
+              tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.label}` } }
+            }
+          }
+        });
+      }
+
+      const trendCanvas = document.getElementById("lifespanTrendChart");
+      if (trendCanvas) {
+        if (chartInstances.lifespan) chartInstances.lifespan.destroy();
+        chartInstances.lifespan = new Chart(trendCanvas.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: ["طفولیت و نوپایی", "اوایل و اواسط کودکی", "نوجوانی و جوانی", "میانسالی", "پیری"],
+            datasets: [
+              { label: "رشد شناختی", data: [10, 18, 10, 4, 5], backgroundColor: "#0284c7", borderRadius: 6 },
+              { label: "رشد روانی-اجتماعی", data: [10, 16, 13, 8, 8], backgroundColor: "#7c3aed", borderRadius: 6 },
+              { label: "رشد جسمانی", data: [10, 3, 4, 4, 5], backgroundColor: "#059669", borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { color: colors.title, font: { family: "Vazirmatn", size: 11, weight: "700" }, boxWidth: 12 } },
+              tooltip: { rtl: true, callbacks: { label: ctx => ` ${ctx.dataset.label}: ${toFaDigits(ctx.raw)} صفحه` } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: colors.tick, font: { family: "Vazirmatn", size: 10, weight: "600" } } },
+              y: { position: "right", beginAtZero: true, grid: { color: colors.grid }, ticks: { color: colors.tick, callback: v => toFaDigits(v), font: { family: "Vazirmatn", size: 10 } } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderActiveAnalyticsChart() {
+      updateLineOptionButtons();
+      if (uiState.activeChartTab === "line") renderAdvancedLineChart();
+      else if (uiState.activeChartTab === "pareto") renderParetoAndDistCharts();
+      else if (uiState.activeChartTab === "domain") renderDomainMatrixCharts();
+    }
+
+    // =========================================================================
+    // ۸. بخش دوم: موتور برنامه‌ریزی هوشمند روزبه‌روز (۴ استراتژی الگوریتمی)
+    // =========================================================================
+    function generateSmartSchedule() {
+      const totalDays = Math.max(1, appState.plannerDays);
+      let pool = appState.plannerOnlyRemaining
+        ? CHAPTERS_DATA.filter(c => getChapterProgress(c.chapter).status !== "done")
+        : [...CHAPTERS_DATA];
+
+      if (pool.length === 0) {
+        return { days: [], studyDaysCount: 0, reviewDaysCount: 0, totalPages: 0, dailyTarget: 0 };
+      }
+
+      const reviewDayIndices = new Set();
+      if (appState.plannerWeeklyReview && totalDays >= 7) {
+        for (let d = 7; d <= totalDays; d += 7) {
+          if (d < totalDays) reviewDayIndices.add(d);
+        }
+      }
+
+      const studyDaysCount = Math.max(1, totalDays - reviewDayIndices.size);
+      const totalPoolPages = pool.reduce((s, c) => s + c.pages, 0);
+      const dailyTarget = totalPoolPages / studyDaysCount;
+
+      let units = [];
+      pool.forEach(c => {
+        if (c.pages >= 16 && dailyTarget < c.pages * 0.85 && studyDaysCount >= 2) {
+          const half = Math.ceil(c.pages / 2);
+          const rest = c.pages - half;
+          units.push({ ...c, pages: half, partLabel: "بخش ۱ از ۲", end: c.start + half - 1, isSplit: true });
+          units.push({ ...c, pages: rest, partLabel: "بخش ۲ از ۲", start: c.start + half, isSplit: true });
+        } else {
+          units.push({ ...c, partLabel: null, isSplit: false });
+        }
+      });
+
+      let studyBuckets = Array.from({ length: studyDaysCount }, () => ({ items: [], pages: 0 }));
+
+      if (appState.plannerStrategy === "balanced") {
+        let bucketIdx = 0;
+        let remainingPagesTrack = totalPoolPages;
+        for (let i = 0; i < units.length; i++) {
+          const u = units[i];
+          const remainingBuckets = studyDaysCount - bucketIdx;
+          const dynamicTarget = remainingPagesTrack / remainingBuckets;
+
+          if (
+            bucketIdx < studyDaysCount - 1 &&
+            studyBuckets[bucketIdx].items.length > 0 &&
+            Math.abs((studyBuckets[bucketIdx].pages + u.pages) - dynamicTarget) > Math.abs(studyBuckets[bucketIdx].pages - dynamicTarget)
+          ) {
+            bucketIdx++;
+          }
+          studyBuckets[bucketIdx].items.push(u);
+          studyBuckets[bucketIdx].pages += u.pages;
+          remainingPagesTrack -= u.pages;
+        }
+      } else if (appState.plannerStrategy === "pairing") {
+        const desc = [...units].sort((a, b) => b.pages - a.pages);
+        const pairedOrder = [];
+        let left = 0, right = desc.length - 1;
+        while (left <= right) {
+          pairedOrder.push(desc[left++]);
+          if (left <= right) pairedOrder.push(desc[right--]);
+        }
+        pairedOrder.forEach(u => {
+          let bestIdx = 0;
+          for (let b = 1; b < studyBuckets.length; b++) {
+            if (studyBuckets[b].pages < studyBuckets[bestIdx].pages) bestIdx = b;
+          }
+          studyBuckets[bestIdx].items.push(u);
+          studyBuckets[bestIdx].pages += u.pages;
+        });
+      } else if (appState.plannerStrategy === "frog") {
+        const desc = [...units].sort((a, b) => b.pages - a.pages);
+        let bucketIdx = 0;
+        desc.forEach(u => {
+          if (bucketIdx < studyDaysCount - 1 && studyBuckets[bucketIdx].items.length > 0 && studyBuckets[bucketIdx].pages + u.pages > dailyTarget * 1.15) {
+            bucketIdx++;
+          }
+          studyBuckets[bucketIdx].items.push(u);
+          studyBuckets[bucketIdx].pages += u.pages;
+        });
+      } else {
+        const asc = [...units].sort((a, b) => a.pages - b.pages);
+        let bucketIdx = 0;
+        asc.forEach(u => {
+          if (bucketIdx < studyDaysCount - 1 && studyBuckets[bucketIdx].items.length > 0 && studyBuckets[bucketIdx].pages + u.pages > dailyTarget * 1.1) {
+            bucketIdx++;
+          }
+          studyBuckets[bucketIdx].items.push(u);
+          studyBuckets[bucketIdx].pages += u.pages;
+        });
+      }
+
+      const finalDays = [];
+      let sPtr = 0;
+      for (let d = 1; d <= totalDays; d++) {
+        if (reviewDayIndices.has(d)) {
+          finalDays.push({ dayNum: d, isReviewDay: true, items: [], pages: 0 });
+        } else {
+          const b = studyBuckets[sPtr++] || { items: [], pages: 0 };
+          if (b.items.length > 0) {
+            finalDays.push({ dayNum: d, isReviewDay: false, items: b.items, pages: b.pages });
+          }
+        }
+      }
+
+      return {
+        days: finalDays,
+        studyDaysCount: finalDays.filter(d => !d.isReviewDay).length,
+        reviewDaysCount: finalDays.filter(d => d.isReviewDay).length,
+        totalPages: totalPoolPages,
+        dailyTarget
+      };
+    }
+
+    function renderPlannerView() {
+      document.getElementById("plannerDaysRange").value = appState.plannerDays;
+      document.getElementById("plannerDaysVal").textContent = `${toFaDigits(appState.plannerDays)} روز`;
+      document.getElementById("plannerSpeedRange").value = appState.readingSpeed;
+      document.getElementById("plannerSpeedVal").textContent = `${toFaDigits(appState.readingSpeed)} صفحه`;
+
+      const scopeRem = document.getElementById("scopeRemainingBtn");
+      const scopeAll = document.getElementById("scopeAllBtn");
+      scopeRem.className = "min-h-[44px] px-2 rounded-xl text-xs font-bold border transition-colors " + (
+        appState.plannerOnlyRemaining ? "liquid-btn-primary text-white" : "glass-tile text-slate-700 dark:text-slate-300"
+      );
+      scopeAll.className = "min-h-[44px] px-2 rounded-xl text-xs font-bold border transition-colors " + (
+        !appState.plannerOnlyRemaining ? "liquid-btn-primary text-white" : "glass-tile text-slate-700 dark:text-slate-300"
+      );
+
+      const wkBtn = document.getElementById("toggleWeeklyReviewBtn");
+      const wkPill = document.getElementById("weeklyReviewPill");
+      wkBtn.className = "min-h-[44px] px-3 rounded-xl text-xs font-bold border flex items-center justify-between transition-colors " + (
+        appState.plannerWeeklyReview
+          ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-400/40"
+          : "glass-tile text-slate-600 dark:text-slate-400"
+      );
+      wkPill.textContent = appState.plannerWeeklyReview ? "فعال" : "خاموش";
+      wkPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black " + (appState.plannerWeeklyReview ? "bg-emerald-600 text-white" : "bg-slate-400/25 text-slate-600 dark:text-slate-300");
+
+      document.querySelectorAll(".strategy-card").forEach(card => {
+        const active = card.dataset.strategy === appState.plannerStrategy;
+        card.className = "strategy-card min-h-[44px] text-right p-3.5 rounded-2xl border space-y-1 transition-colors " + (
+          active
+            ? "glass-hero text-white"
+            : "glass-tile glass-tile-interactive text-slate-800 dark:text-slate-200"
+        );
+      });
+
+      const sched = generateSmartSchedule();
+      uiState.lastGeneratedSchedule = sched.days;
+
+      const avgP = sched.studyDaysCount ? (sched.totalPages / sched.studyDaysCount).toFixed(1) : 0;
+      const avgHrs = sched.studyDaysCount ? (sched.totalPages / sched.studyDaysCount) / appState.readingSpeed : 0;
+
+      document.getElementById("plannerSummaryBar").innerHTML = `
+        <div class="glass-tile rounded-2xl p-3">
+          <div class="text-[11px] text-slate-600 dark:text-slate-400">روزهای مطالعه / مرور</div>
+          <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">${toFaDigits(sched.studyDaysCount)} مطالعه + ${toFaDigits(sched.reviewDaysCount)} مرور</div>
+        </div>
+        <div class="glass-tile rounded-2xl p-3">
+          <div class="text-[11px] text-slate-600 dark:text-slate-400">مجموع صفحات برنامه</div>
+          <div class="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-300 mt-0.5">${toFaDigits(sched.totalPages)} صفحه</div>
+        </div>
+        <div class="glass-tile rounded-2xl p-3">
+          <div class="text-[11px] text-slate-600 dark:text-slate-400">میانگین روزانه</div>
+          <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">${toFaDigits(avgP)} صفحه / روز</div>
+        </div>
+        <div class="glass-tile rounded-2xl p-3">
+          <div class="text-[11px] text-slate-600 dark:text-slate-400">زمان متوسط روزانه</div>
+          <div class="text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400 mt-0.5">${formatDurationFa(avgHrs)}</div>
+        </div>
+      `;
+
+      const grid = document.getElementById("scheduleDaysGrid");
+      if (sched.days.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-panel rounded-3xl p-8 text-center space-y-2 border-emerald-400/40">
+            <div class="text-2xl">🎉</div>
+            <div class="text-base font-black text-emerald-700 dark:text-emerald-300">تبریک! تمام ۵۰ فصل کتاب را تکمیل کرده‌اید!</div>
+            <p class="text-xs text-slate-600 dark:text-slate-300">برای ساخت برنامه مرور مجدد، دامنه برنامه را روی «همه ۵۰ فصل» قرار دهید.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = sched.days.map(day => {
+        if (day.isReviewDay) {
+          return `
+            <div class="rounded-3xl p-4 sm:p-5 bg-amber-500/12 border border-amber-400/40 shadow-sm flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-black">روز ${toFaDigits(day.dayNum)}</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-900 dark:text-amber-200 text-[11px] font-bold">ایستگاه مرور و جبران</span>
+              </div>
+              <div class="space-y-1.5 py-2">
+                <div class="text-sm font-black text-amber-950 dark:text-amber-200">مرور فصل‌های ۶ روز گذشته و تست‌زنی</div>
+                <p class="text-xs text-amber-900/80 dark:text-amber-300/85 leading-relaxed">
+                  فصل‌های کم‌تسلط (۱ تا ۳ ستاره) و مرورهای ابینگهاوس را بررسی کنید و عقب‌ماندگی‌های احتمالی را جبران نمایید.
+                </p>
+              </div>
+              <button type="button" onclick="jumpToDueReviews()" class="min-h-[44px] w-full rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors">
+                مشاهده فصل‌های نیازمند مرور
+              </button>
+            </div>
+          `;
+        }
+
+        const ratio = sched.dailyTarget > 0 ? day.pages / sched.dailyTarget : 1;
+        const diffBadge = ratio < 0.82
+          ? { text: "سبک", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+          : ratio > 1.18
+          ? { text: "پرفشار", cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300" }
+          : { text: "متعادل", cls: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300" };
+
+        const allDone = day.items.every(u => getChapterProgress(u.chapter).status === "done");
+        const chNums = [...new Set(day.items.map(u => u.chapter))];
+
+        return `
+          <div class="rounded-3xl p-4 sm:p-5 glass-tile ${allDone ? "border-emerald-400/55 bg-emerald-500/10" : ""} flex flex-col justify-between gap-3.5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-full ${allDone ? "bg-emerald-600" : "bg-slate-900 dark:bg-indigo-600"} text-white text-xs font-black">روز ${toFaDigits(day.dayNum)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${diffBadge.cls}">${diffBadge.text}</span>
+                </div>
+                <div class="text-left">
+                  <div class="text-sm font-black text-slate-900 dark:text-white">${toFaDigits(day.pages)} صفحه</div>
+                  <div class="text-[11px] text-slate-600 dark:text-slate-400">${formatDurationFa(day.pages / appState.readingSpeed)}</div>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                ${day.items.map(u => {
+                  const done = getChapterProgress(u.chapter).status === "done";
+                  return `
+                    <div onclick="openChapterInspector(${u.chapter})" class="cursor-pointer p-2.5 rounded-2xl bg-white/55 dark:bg-slate-900/45 hover:bg-white/80 dark:hover:bg-slate-800/75 border border-white/60 dark:border-white/10 transition-colors flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[11px] font-black ${done ? "text-emerald-600 dark:text-emerald-400" : "text-indigo-600 dark:text-indigo-300"}">${done ? "✓" : "•"} فصل ${toFaDigits(u.chapter)}</span>
+                          ${u.partLabel ? `<span class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold">${u.partLabel}</span>` : ""}
+                        </div>
+                        <div class="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5 leading-snug ${done ? "line-through opacity-60" : ""}">${u.title}</div>
+                      </div>
+                      <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">${toFaDigits(u.pages)} ص</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="markDayChaptersDone([${chNums.join(",")}])"
+              class="min-h-[44px] w-full rounded-2xl text-xs font-bold border transition-colors ${
+                allDone
+                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-400/40"
+                  : "glass-tile glass-tile-interactive text-slate-800 dark:text-slate-200 hover:bg-emerald-600 hover:text-white"
+              }"
+            >
+              ${allDone ? "✓ تمام فصل‌های این روز تکمیل شده" : "تیک زدن تمام فصل‌های این روز"}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function markDayChaptersDone(chapterNums) {
+      chapterNums.forEach(num => {
+        if (getChapterProgress(num).status !== "done") {
+          updateChapterProgress(num, { status: "done" });
+        }
+      });
+      showToast(`فصل‌های این روز با موفقیت به عنوان مطالعه‌شده ثبت شدند.`);
+    }
+
+    function copyScheduleToClipboard() {
+      if (!uiState.lastGeneratedSchedule || uiState.lastGeneratedSchedule.length === 0) {
+        showToast("برنامه‌ای برای کپی وجود ندارد.", "warn");
+        return;
+      }
+      const stratNames = { balanced: "متعادل و ترتیبی", pairing: "موجی و ضدخستگی", frog: "سخت‌ترین‌ها اول", quickwins: "بردهای سریع" };
+      let lines = [
+        `📚 برنامه مطالعه هوشمند اپلیکیشن کتاب رشد`,
+        `🎯 استراتژی: ${stratNames[appState.plannerStrategy]} | سرعت: ${toFaDigits(appState.readingSpeed)} ص/ساعت`,
+        `────────────────────`
+      ];
+      uiState.lastGeneratedSchedule.forEach(d => {
+        if (d.isReviewDay) {
+          lines.push(`🔁 روز ${toFaDigits(d.dayNum)}: ایستگاه مرور، تست‌زنی و جبران هفتگی`);
+        } else {
+          lines.push(`📅 روز ${toFaDigits(d.dayNum)} (${toFaDigits(d.pages)} صفحه | ${formatDurationFa(d.pages / appState.readingSpeed)}):`);
+          d.items.forEach(u => {
+            lines.push(`   • فصل ${toFaDigits(u.chapter)}: ${u.title}${u.partLabel ? ` (${u.partLabel})` : ""} — ${toFaDigits(u.pages)} ص`);
+          });
+        }
+      });
+      const ok = copyTextSafe(lines.join("\n"));
+      showToast(ok ? "برنامه متنی آماده ارسال در تلگرام کپی شد!" : "امکان کپی خودکار در مرورگر نبود.", ok ? "success" : "error");
+    }
+
+    // =========================================================================
+    // ۹. بخش سوم: مدیریت فصل‌ها، تسلط ۵-ستاره و موتور ابینگهاوس
+    // =========================================================================
+    function renderStarsInline(chNum, mastery) {
+      let html = `<div class="inline-flex items-center gap-0.5" onclick="event.stopPropagation()">`;
+      for (let s = 1; s <= 5; s++) {
+        const filled = s <= mastery;
+        html += `
+          <button type="button" onclick="updateChapterProgress(${chNum}, { mastery: ${s} })" aria-label="امتیاز ${toFaDigits(s)}" class="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-lg hover:scale-110 transition-transform ${filled ? "text-amber-400" : "text-slate-400/50 dark:text-slate-600"}">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+          </button>
+        `;
+      }
+      html += `</div>`;
+      return html;
+    }
+
+    function cycleChapterStatus(chNum) {
+      const cur = getChapterProgress(chNum).status;
+      const next = cur === "unread" ? "reading" : cur === "reading" ? "done" : "unread";
+      updateChapterProgress(chNum, { status: next });
+    }
+
+    function getStatusBadgeMeta(status) {
+      if (status === "done") return { label: "✓ خوانده‌شده", cls: "liquid-btn-emerald text-white" };
+      if (status === "reading") return { label: "◐ در حال مطالعه", cls: "bg-amber-500/18 text-amber-900 dark:text-amber-300 border-amber-400/45" };
+      return { label: "○ نخوانده", cls: "glass-tile text-slate-700 dark:text-slate-300" };
+    }
+
+    function getReviewDisplayMeta(chNum) {
+      const p = getChapterProgress(chNum);
+      if (p.status !== "done" || !p.nextReviewAt) {
+        return { text: "پس از تکمیل", due: false, cls: "text-slate-500 dark:text-slate-400" };
+      }
+      const today = getTodayISO();
+      const diff = diffDaysISO(today, p.nextReviewAt);
+      if (diff <= 0) {
+        return { text: diff === 0 ? "مرور امروز!" : `${toFaDigits(Math.abs(diff))} روز تاخیر!`, due: true, cls: "text-rose-600 dark:text-rose-400 font-black" };
+      }
+      return { text: `${formatJalaliShort(p.nextReviewAt)} (${toFaDigits(diff)} روز)`, due: false, cls: "text-emerald-600 dark:text-emerald-400 font-bold" };
+    }
+
+    function getFilteredChapters() {
+      const f = uiState.chapterFilters;
+      const q = toEnDigits(f.search.trim()).toLowerCase();
+
+      let list = CHAPTERS_DATA.filter(c => {
+        const p = getChapterProgress(c.chapter);
+        if (f.section !== "all" && c.section !== f.section) return false;
+        if (f.tier !== "all" && getVolumeTier(c.pages).key !== f.tier) return false;
+        if (f.status === "due") {
+          if (!isChapterDueForReview(c.chapter)) return false;
+        } else if (f.status !== "all" && p.status !== f.status) {
+          return false;
+        }
+        if (q) {
+          const hay = `${c.chapter} ${c.title} ${c.section} ${c.domain || ""} ${p.notes || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const pa = getChapterProgress(a.chapter);
+        const pb = getChapterProgress(b.chapter);
+        if (f.sort === "pages-desc") return b.pages - a.pages || a.chapter - b.chapter;
+        if (f.sort === "pages-asc") return a.pages - b.pages || a.chapter - b.chapter;
+        if (f.sort === "mastery-asc") return (pa.mastery || 0) - (pb.mastery || 0) || b.pages - a.pages;
+        if (f.sort === "due-first") {
+          const da = isChapterDueForReview(a.chapter) ? 0 : 1;
+          const db = isChapterDueForReview(b.chapter) ? 0 : 1;
+          return da - db || a.chapter - b.chapter;
+        }
+        return a.chapter - b.chapter;
+      });
+
+      return list;
+    }
+
+    function renderChaptersView() {
+      const list = getFilteredChapters();
+      document.getElementById("chaptersVisibleCount").textContent = toFaDigits(list.length);
+      const mobileEl = document.getElementById("chaptersMobileCards");
+      const desktopEl = document.getElementById("chaptersDesktopTableBody");
+      const emptyEl = document.getElementById("chaptersEmptyState");
+
+      if (list.length === 0) {
+        mobileEl.innerHTML = "";
+        desktopEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      mobileEl.innerHTML = list.map(c => {
+        const p = getChapterProgress(c.chapter);
+        const sec = getSectionStyle(c.section);
+        const st = getStatusBadgeMeta(p.status);
+        const rev = getReviewDisplayMeta(c.chapter);
+        const tier = getVolumeTier(c.pages);
+
+        return `
+          <article onclick="openChapterInspector(${c.chapter})" class="cursor-pointer rounded-2xl p-3.5 glass-tile ${rev.due ? "border-rose-400/55 bg-rose-500/10" : ""} space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-full bg-slate-900 dark:bg-indigo-600 text-white text-xs font-black">فصل ${toFaDigits(c.chapter)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${sec.badge}">${c.section}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tier.cls}">${toFaDigits(c.pages)} ص</span>
+              </div>
+              <button type="button" onclick="event.stopPropagation(); cycleChapterStatus(${c.chapter})" class="min-h-[40px] px-3 rounded-full text-xs font-bold border shrink-0 ${st.cls}">
+                ${st.label}
+              </button>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug ${p.status === "done" ? "opacity-75" : ""}">${c.title}</h3>
+              <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-2">
+                <span>ص ${toFaDigits(c.start)} تا ${toFaDigits(c.end)}</span>
+                ${p.notes ? `<span class="text-indigo-600 dark:text-indigo-300 font-bold">📝 دارای یادداشت</span>` : ""}
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-white/50 dark:border-white/10 flex items-center justify-between gap-2">
+              ${renderStarsInline(c.chapter, p.mastery || 0)}
+              <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+                <span class="text-[11px] ${rev.cls}">${rev.text}</span>
+                ${p.status === "done" ? `<button type="button" onclick="recordSpacedReviewToday(${c.chapter})" class="min-h-[38px] px-3 rounded-full liquid-btn-emerald text-white text-[11px] font-bold">ثبت مرور</button>` : ""}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      desktopEl.innerHTML = list.map(c => {
+        const p = getChapterProgress(c.chapter);
+        const sec = getSectionStyle(c.section);
+        const st = getStatusBadgeMeta(p.status);
+        const rev = getReviewDisplayMeta(c.chapter);
+        const tier = getVolumeTier(c.pages);
+
+        return `
+          <tr onclick="openChapterInspector(${c.chapter})" class="cursor-pointer hover:bg-white/55 dark:hover:bg-white/5 transition-colors ${rev.due ? "bg-rose-500/8" : ""}">
+            <td class="py-3 px-3 font-black text-slate-900 dark:text-white whitespace-nowrap">فصل ${toFaDigits(c.chapter)}</td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900 dark:text-white leading-snug">${c.title}</div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sec.badge}">${c.section}</span>
+                ${c.domain ? `<span class="text-[10px] font-semibold text-slate-600 dark:text-slate-400">حوزه: ${c.domain}</span>` : ""}
+                ${p.notes ? `<span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">📝 یادداشت</span>` : ""}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${tier.cls}">${toFaDigits(c.pages)} صفحه</span>
+              <div class="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">${toFaDigits(c.start)}-${toFaDigits(c.end)}</div>
+            </td>
+            <td class="py-3 px-3 text-center" onclick="event.stopPropagation()">
+              <button type="button" onclick="cycleChapterStatus(${c.chapter})" class="min-h-[40px] w-full px-2.5 rounded-full text-xs font-bold border ${st.cls}">
+                ${st.label}
+              </button>
+            </td>
+            <td class="py-3 px-3 text-center">${renderStarsInline(c.chapter, p.mastery || 0)}</td>
+            <td class="py-3 px-3 text-center" onclick="event.stopPropagation()">
+              <div class="text-[11px] ${rev.cls}">${rev.text}</div>
+              ${p.status === "done" ? `<button type="button" onclick="recordSpacedReviewToday(${c.chapter})" class="mt-1 px-2.5 py-1 rounded-full liquid-btn-emerald text-white text-[10px] font-bold">ثبت مرور امروز</button>` : ""}
+            </td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" class="min-h-[38px] px-3 rounded-full glass-tile glass-tile-interactive text-xs font-bold text-slate-800 dark:text-slate-100">باز کردن</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ۱۰. مودال جزئیات فصل (Chapter Inspector)
+    // =========================================================================
+    function openChapterInspector(chNum) {
+      const c = CHAPTERS_DATA.find(x => x.chapter === chNum);
+      if (!c) return;
+      uiState.inspectedChapter = chNum;
+
+      const p = getChapterProgress(chNum);
+      const sec = getSectionStyle(c.section);
+      const ratio = (c.pages / MEAN_PAGES).toFixed(2);
+      const z = ((c.pages - MEAN_PAGES) / STD_DEV_PAGES).toFixed(2);
+
+      document.getElementById("inspChapterNum").textContent = `فصل ${toFaDigits(c.chapter)}`;
+      const secBadge = document.getElementById("inspSectionBadge");
+      secBadge.textContent = c.section;
+      secBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${sec.badge}`;
+
+      const domBadge = document.getElementById("inspDomainBadge");
+      if (c.domain) {
+        domBadge.textContent = `حوزه: ${c.domain}`;
+        domBadge.classList.remove("hidden");
+      } else {
+        domBadge.classList.add("hidden");
+      }
+
+      document.getElementById("inspTitle").textContent = c.title;
+      document.getElementById("inspPagesInfo").textContent = `${toFaDigits(c.pages)} صفحه`;
+      document.getElementById("inspRangeInfo").textContent = `ص ${toFaDigits(c.start)} تا ${toFaDigits(c.end)}`;
+      document.getElementById("inspEstTime").textContent = formatDurationFa(c.pages / appState.readingSpeed);
+      document.getElementById("inspZInfo").textContent = `${toFaDigits(ratio)} برابر`;
+      document.getElementById("inspZSub").textContent = `Z = ${z >= 0 ? "+" : ""}${toFaDigits(z)}`;
+
+      renderInspectorDynamicFields();
+
+      const notesEl = document.getElementById("inspNotesInput");
+      notesEl.value = p.notes || "";
+
+      const aiBox = document.getElementById("inspAiResultBox");
+      aiBox.classList.add("hidden");
+      aiBox.innerHTML = "";
+
+      document.getElementById("chapterInspectorModal").classList.remove("hidden");
+    }
+
+    function renderInspectorDynamicFields() {
+      const chNum = uiState.inspectedChapter;
+      if (!chNum) return;
+      const p = getChapterProgress(chNum);
+
+      document.querySelectorAll(".insp-status-btn").forEach(btn => {
+        const active = btn.dataset.inspStatus === p.status;
+        btn.className = "insp-status-btn min-h-[44px] rounded-2xl text-xs font-bold border transition-colors " + (
+          active
+            ? (p.status === "done" ? "liquid-btn-emerald text-white" : p.status === "reading" ? "bg-amber-500 text-white border-amber-400" : "liquid-btn-primary text-white")
+            : "glass-tile text-slate-700 dark:text-slate-300"
+        );
+      });
+
+      document.getElementById("inspMasteryLabel").textContent = `${toFaDigits(p.mastery || 0)} از ۵`;
+      const starsWrap = document.getElementById("inspStarsContainer");
+      starsWrap.innerHTML = "";
+      for (let s = 1; s <= 5; s++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${(s <= (p.mastery || 0)) ? "text-amber-400 bg-amber-500/15" : "text-slate-400/50 dark:text-slate-600 hover:bg-white/40 dark:hover:bg-white/10"}`;
+        btn.innerHTML = `<svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>`;
+        btn.onclick = () => {
+          updateChapterProgress(chNum, { mastery: s });
+          renderInspectorDynamicFields();
+        };
+        starsWrap.appendChild(btn);
+      }
+
+      const rev = getReviewDisplayMeta(chNum);
+      const revBadge = document.getElementById("inspNextReviewBadge");
+      revBadge.textContent = rev.text;
+      revBadge.className = `font-extrabold ${rev.cls}`;
+    }
+
+    function closeChapterInspector() {
+      document.getElementById("chapterInspectorModal").classList.add("hidden");
+      uiState.inspectedChapter = null;
+    }
+
+    // =========================================================================
+    // ۱۱. بخش چهارم: مربی هوشمند AI با Gemini API (همراه با Exponential Backoff)
+    // =========================================================================
+    function buildLiveUserContextSummary() {
+      const done = [], reading = [], weak = [], due = [];
+      let studiedPages = 0;
+
+      CHAPTERS_DATA.forEach(c => {
+        const p = getChapterProgress(c.chapter);
+        if (p.status === "done") {
+          done.push(`فصل ${c.chapter} (${c.title})`);
+          studiedPages += c.pages;
+        } else if (p.status === "reading") {
+          reading.push(`فصل ${c.chapter} (${c.title})`);
+        }
+        if (p.mastery > 0 && p.mastery <= 2) {
+          weak.push(`فصل ${c.chapter} (${c.title} - تسلط ${p.mastery}/5)`);
+        }
+        if (isChapterDueForReview(c.chapter)) {
+          due.push(`فصل ${c.chapter} (${c.title})`);
+        }
+      });
+
+      return {
+        studiedPages,
+        remainingPages: TOTAL_PAGES - studiedPages,
+        doneCount: done.length,
+        readingCount: reading.length,
+        weakCount: weak.length,
+        dueCount: due.length,
+        promptText: `وضعیت زنده کاربر در اپلیکیشن کتاب رشد (روان‌شناسی رشد، ۵۰ فصل، ۳۴۳ صفحه):
+- صفحات مطالعه‌شده: ${studiedPages} از ۳۴۳ صفحه (${Math.round((studiedPages / TOTAL_PAGES) * 100)}٪)
+- تعداد فصل‌های تکمیل‌شده: ${done.length} از ۵۰ فصل
+- فصل‌های در حال مطالعه: ${reading.length ? reading.join("، ") : "هیچ‌کدام"}
+- فصل‌های با تسلط پایین (۱ یا ۲ ستاره): ${weak.length ? weak.join("، ") : "ثبت نشده"}
+- فصل‌های نیازمند مرور امروز (ابینگهاوس): ${due.length ? due.join("، ") : "هیچ‌کدام"}
+- سرعت مطالعه فعلی: ${appState.readingSpeed} صفحه در ساعت
+- هدف برنامه‌ریز: ${appState.plannerDays} روز (استراتژی: ${appState.plannerStrategy})`
+      };
+    }
+
+    function renderAiContextBar() {
+      const ctx = buildLiveUserContextSummary();
+      document.getElementById("aiLiveContextBar").innerHTML = `
+        <span class="px-3 py-1 rounded-full bg-white/18 border border-white/20">پیشرفت: ${toFaDigits(ctx.studiedPages)}/۳۴۳ ص</span>
+        <span class="px-3 py-1 rounded-full bg-white/18 border border-white/20">تکمیل: ${toFaDigits(ctx.doneCount)} فصل</span>
+        <span class="px-3 py-1 rounded-full bg-white/18 border border-white/20">سرعت: ${toFaDigits(appState.readingSpeed)} ص/ساعت</span>
+        <span class="px-3 py-1 rounded-full bg-white/18 border border-white/20">نیازمند مرور: ${toFaDigits(ctx.dueCount)}</span>
+      `;
+    }
+
+    function formatMarkdownToHtml(text) {
+      const escaped = String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      return escaped
+        .replace(/^###\s+(.+)$/gm, '<h4 class="text-sm font-black text-indigo-700 dark:text-indigo-300 mt-2.5 mb-1">$1</h4>')
+        .replace(/^##\s+(.+)$/gm, '<h3 class="text-sm sm:text-base font-black text-indigo-700 dark:text-indigo-300 mt-3 mb-1">$1</h3>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong class="font-extrabold text-slate-950 dark:text-white">$1</strong>')
+        .replace(/^\s*[-*•]\s+(.+)$/gm, '<li class="mr-4 list-disc my-1">$1</li>')
+        .replace(/^\s*(\d+)\.\s+(.+)$/gm, '<li class="mr-4 list-decimal my-1">$2</li>')
+        .replace(/\n{2,}/g, '<div class="h-2"></div>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    async function callGeminiAPI(userPrompt, systemPrompt, maxRetries = 3) {
+      const apiKey = ""; // کلید در محیط اجرا به صورت خودکار تزریق می‌شود
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < maxRetries && (response.status === 429 || response.status >= 500)) {
+              await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+              continue;
+            }
+            throw new Error(`HTTP_${response.status}`);
+          }
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("EMPTY_RESPONSE");
+          return text;
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById("aiChatMessages");
+      if (!container) return;
+
+      if (uiState.chatHistory.length === 0) {
+        uiState.chatHistory.push({
+          role: "ai",
+          text: "سلام! به **اپلیکیشن کتاب رشد** خوش آمدید. من **مربی هوشمند مطالعه** شما هستم.\nبه آمار زنده مطالعه، فصل‌های کم‌تسلط، سرعت مطالعه و زمان‌بندی ابینگهاوس شما دسترسی دارم. می‌توانید یکی از دکمه‌های آماده بالا را بزنید یا هر سؤال درسی و برنامه‌ریزی که دارید بپرسید."
+        });
+      }
+
+      container.innerHTML = uiState.chatHistory.map(msg => {
+        if (msg.role === "user") {
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 liquid-btn-primary text-white text-xs sm:text-sm font-semibold leading-relaxed">
+                ${msg.text.replace(/</g, "&lt;")}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex justify-end">
+            <div class="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3.5 glass-tile text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-relaxed">
+              ${msg.loading ? `
+                <div class="flex items-center gap-1.5 py-1">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-300 ml-1">در حال تحلیل هوشمند</span>
+                  <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+                  <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+                  <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+                </div>
+              ` : formatMarkdownToHtml(msg.text)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendChatMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      const sendBtn = document.getElementById("aiSendBtn");
+      sendBtn.disabled = true;
+
+      uiState.chatHistory.push({ role: "user", text: trimmed });
+      uiState.chatHistory.push({ role: "ai", loading: true, text: "" });
+      renderChatMessages();
+
+      const ctx = buildLiveUserContextSummary();
+      const systemPrompt = `تو یک استاد و مشاور برجسته کنکور ارشد و دکتری روان‌شناسی رشد در «اپلیکیشن کتاب رشد» هستی. پاسخ‌هایت را به فارسی روان، ساختارمند، کاربردی، دقیق و با استفاده از بولد و بولت‌پوینت بنویس. حتماً به وضعیت زنده داوطلب توجه کن:\n${ctx.promptText}`;
+
+      try {
+        const reply = await callGeminiAPI(trimmed, systemPrompt);
+        uiState.chatHistory[uiState.chatHistory.length - 1] = { role: "ai", text: reply };
+      } catch {
+        uiState.chatHistory[uiState.chatHistory.length - 1] = {
+          role: "ai",
+          text: "**ارتباط با سرویس هوش مصنوعی در این لحظه برقرار نشد.**\nلطفاً اتصال اینترنت خود را بررسی کرده و چند لحظه دیگر مجدداً تلاش کنید. در همین حال می‌توانید از ابزارهای تحلیلی، نمودار پارتو و موتور برنامه‌ریزی هوشمند اپلیکیشن به صورت کاملاً آفلاین استفاده کنید."
+        };
+      } finally {
+        sendBtn.disabled = false;
+        renderChatMessages();
+      }
+    }
+
+    async function askAiAboutInspectedChapter() {
+      const chNum = uiState.inspectedChapter;
+      const c = CHAPTERS_DATA.find(x => x.chapter === chNum);
+      if (!c) return;
+
+      const box = document.getElementById("inspAiResultBox");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="flex items-center gap-2 font-bold text-indigo-700 dark:text-indigo-300"><span>در حال تولید نکات کلیدی و راهنمای مطالعه فصل ${toFaDigits(c.chapter)}...</span></div>`;
+
+      const systemPrompt = "تو مدرس تخصصی روان‌شناسی رشد برای آمادگی آزمون کارشناسی ارشد هستی. بسیار خلاصه، دقیق، تستی و با ساختار بولت‌پوینت به فارسی پاسخ بده.";
+      const prompt = `برای فصل ${c.chapter} کتاب روان‌شناسی رشد با عنوان «${c.title}» (${c.section}، حجم ${c.pages} صفحه، صفحات ${c.start} تا ${c.end}):
+۱. ۳ تا ۵ مفهوم و کلیدواژه پرتکرار کنکوری این فصل چیست؟
+۲. بهترین روش مطالعه و رمزگردانی این فصل (متناسب با حجم ${c.pages} صفحه‌ای آن) چیست؟
+۳. یک تله تستی رایج در این مبحث را گوشزد کن.`;
+
+      try {
+        const reply = await callGeminiAPI(prompt, systemPrompt);
+        box.innerHTML = `
+          <div class="flex items-center justify-between border-b border-indigo-400/30 pb-2 mb-2">
+            <span class="font-black text-indigo-700 dark:text-indigo-300">✨ راهنمای هوشمند مطالعه این فصل</span>
+          </div>
+          <div class="text-slate-800 dark:text-slate-100">${formatMarkdownToHtml(reply)}</div>
+        `;
+      } catch {
+        box.innerHTML = `<div class="text-rose-600 dark:text-rose-400 font-bold">اتصال به Gemini API در دسترس نبود. لطفاً لحظاتی دیگر دوباره امتحان کنید.</div>`;
+      }
+    }
+
+    // =========================================================================
+    // ۱۲. خروجی CSV اکسل فارسی + بکاپ و بازیابی JSON
+    // =========================================================================
+    function exportCsvFile() {
+      try {
+        const headers = ["شماره فصل", "بخش", "حوزه", "عنوان فصل", "شروع", "پایان", "حجم صفحه", "وضعیت", "تسلط از ۵", "مرور بعدی", "یادداشت"];
+        const rows = [headers.join(",")];
+        const statusFa = { unread: "نخوانده", reading: "در حال مطالعه", done: "خوانده‌شده" };
+
+        CHAPTERS_DATA.forEach(c => {
+          const p = getChapterProgress(c.chapter);
+          const safeTitle = `"${c.title.replace(/"/g, '""')}"`;
+          const safeNotes = `"${(p.notes || "").replace(/"/g, '""').replace(/\n/g, " ")}"`;
+          rows.push([
+            c.chapter, c.section, c.domain || "-", safeTitle, c.start, c.end, c.pages,
+            statusFa[p.status] || "نخوانده", p.mastery || 0, p.nextReviewAt || "-", safeNotes
+          ].join(","));
+        });
+
+        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ketab_roshd_report_${getTodayISO()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("فایل اکسل فارسی (CSV) دانلود شد.");
+      } catch {
+        showToast("خطا در تولید فایل CSV.", "error");
+      }
+    }
+
+    function exportJsonBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ketab_roshd_backup_${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("فایل پشتیبان کامل (JSON) ذخیره شد.");
+      } catch {
+        showToast("خطا در ساخت فایل پشتیبان.", "error");
+      }
+    }
+
+    function handleImportJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed.progress !== "object") throw new Error("INVALID");
+          Object.assign(appState, createDefaultPersistedState(), parsed);
+          saveState();
+          applyTheme();
+          refreshAllViews();
+          showToast("پشتیبان با موفقیت بازیابی شد!");
+        } catch {
+          showToast("فایل JSON انتخاب‌شده معتبر نیست.", "error");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // ۱۳. همگام‌سازی سراسری و راه‌اندازی رویدادها
+    // =========================================================================
+    function refreshAllViews() {
+      updateKPIsAndInsights();
+      if (uiState.activeTab === "analytics") renderActiveAnalyticsChart();
+      if (uiState.activeTab === "planner") renderPlannerView();
+      if (uiState.activeTab === "chapters") renderChaptersView();
+      if (uiState.activeTab === "coach") renderAiContextBar();
+      if (uiState.inspectedChapter) renderInspectorDynamicFields();
+    }
+
+    function populatePomodoroSelect() {
+      const sel = document.getElementById("pomoChapterSelect");
+      if (!sel) return;
+      sel.innerHTML = CHAPTERS_DATA.map(c =>
+        `<option value="${c.chapter}">فصل ${toFaDigits(c.chapter)}: ${c.title} (${toFaDigits(c.pages)} ص)</option>`
+      ).join("");
+      sel.value = String(pomoState.chapterNum);
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".desktop-tab-btn, .mobile-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
+      });
+
+      document.getElementById("themeToggleBtn").addEventListener("click", () => {
+        appState.theme = appState.theme === "dark" ? "light" : "dark";
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById("pomodoroHeaderBtn").addEventListener("click", () => togglePomodoroBar());
+      document.getElementById("pomoCloseBtn").addEventListener("click", () => togglePomodoroBar(false));
+      document.getElementById("pomoStartPauseBtn").addEventListener("click", togglePomoRun);
+      document.getElementById("pomoResetBtn").addEventListener("click", () => {
+        clearInterval(pomoState.timerId);
+        pomoState.running = false;
+        pomoState.remainingSeconds = pomoState.totalSeconds;
+        pomoState.elapsedSeconds = 0;
+        document.getElementById("pomoCalibrateBox").classList.add("hidden");
+        updatePomodoroUI();
+      });
+      document.getElementById("pomoChapterSelect").addEventListener("change", e => {
+        pomoState.chapterNum = Number(e.target.value);
+      });
+      document.querySelectorAll(".pomo-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          clearInterval(pomoState.timerId);
+          pomoState.running = false;
+          pomoState.totalSeconds = Number(btn.dataset.pomoMin) * 60;
+          pomoState.remainingSeconds = pomoState.totalSeconds;
+          pomoState.elapsedSeconds = 0;
+          updatePomodoroUI();
+        });
+      });
+      document.getElementById("pomoLogSessionBtn").addEventListener("click", () => {
+        if (pomoState.running) togglePomoRun();
+        openPomoCalibrationBox();
+      });
+      document.getElementById("pomoCancelCalibrateBtn").addEventListener("click", () => {
+        document.getElementById("pomoCalibrateBox").classList.add("hidden");
+      });
+      document.getElementById("pomoConfirmCalibrateBtn").addEventListener("click", () => {
+        const pagesRead = Math.max(1, Number(document.getElementById("pomoPagesReadInput").value) || 1);
+        const mins = Math.max(3, Math.round((pomoState.elapsedSeconds || pomoState.totalSeconds) / 60));
+        const measuredSpeed = pagesRead / (mins / 60);
+        const calibrated = Math.min(25, Math.max(4, Number(((appState.readingSpeed * 0.4) + (measuredSpeed * 0.6)).toFixed(1))));
+        appState.readingSpeed = calibrated;
+        saveState();
+        document.getElementById("pomoCalibrateBox").classList.add("hidden");
+        pomoState.elapsedSeconds = 0;
+        pomoState.remainingSeconds = pomoState.totalSeconds;
+        updatePomodoroUI();
+        refreshAllViews();
+        showToast(`سرعت مطالعه شما روی ${toFaDigits(calibrated)} صفحه در ساعت کالیبره شد!`);
+      });
+
+      document.querySelectorAll(".chart-subtab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchChartSubTab(btn.dataset.chartTab));
+      });
+      document.getElementById("clearAnalyticsSectionBtn").addEventListener("click", () => toggleAnalyticsSection(uiState.analyticsSectionFilter));
+      document.getElementById("toggleMeanBtn").addEventListener("click", () => { uiState.lineOpts.showMean = !uiState.lineOpts.showMean; renderActiveAnalyticsChart(); });
+      document.getElementById("toggleMedianBtn").addEventListener("click", () => { uiState.lineOpts.showMedian = !uiState.lineOpts.showMedian; renderActiveAnalyticsChart(); });
+      document.getElementById("toggleMaBtn").addEventListener("click", () => { uiState.lineOpts.showMa = !uiState.lineOpts.showMa; renderActiveAnalyticsChart(); });
+      document.getElementById("toggleCumBtn").addEventListener("click", () => { uiState.lineOpts.showCumulative = !uiState.lineOpts.showCumulative; renderActiveAnalyticsChart(); });
+      document.getElementById("toggleSmoothBtn").addEventListener("click", () => { uiState.lineOpts.smooth = !uiState.lineOpts.smooth; renderActiveAnalyticsChart(); });
+
+      document.getElementById("plannerDaysRange").addEventListener("input", e => {
+        appState.plannerDays = Number(e.target.value);
+        saveState();
+        renderPlannerView();
+      });
+      document.querySelectorAll(".pdays-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          appState.plannerDays = Number(btn.dataset.pdays);
+          saveState();
+          renderPlannerView();
+        });
+      });
+      document.getElementById("plannerSpeedRange").addEventListener("input", e => {
+        appState.readingSpeed = Number(e.target.value);
+        saveState();
+        updateKPIsAndInsights();
+        renderPlannerView();
+      });
+      document.getElementById("scopeRemainingBtn").addEventListener("click", () => {
+        appState.plannerOnlyRemaining = true;
+        saveState();
+        renderPlannerView();
+      });
+      document.getElementById("scopeAllBtn").addEventListener("click", () => {
+        appState.plannerOnlyRemaining = false;
+        saveState();
+        renderPlannerView();
+      });
+      document.getElementById("toggleWeeklyReviewBtn").addEventListener("click", () => {
+        appState.plannerWeeklyReview = !appState.plannerWeeklyReview;
+        saveState();
+        renderPlannerView();
+      });
+      document.querySelectorAll(".strategy-card").forEach(card => {
+        card.addEventListener("click", () => {
+          appState.plannerStrategy = card.dataset.strategy;
+          saveState();
+          renderPlannerView();
+        });
+      });
+      document.getElementById("copyScheduleBtn").addEventListener("click", copyScheduleToClipboard);
+
+      const chSearch = document.getElementById("chapterSearchInput");
+      const chClear = document.getElementById("clearChapterSearchBtn");
+      chSearch.addEventListener("input", e => {
+        uiState.chapterFilters.search = e.target.value;
+        chClear.classList.toggle("hidden", !e.target.value);
+        renderChaptersView();
+      });
+      chClear.addEventListener("click", () => {
+        chSearch.value = "";
+        uiState.chapterFilters.search = "";
+        chClear.classList.add("hidden");
+        renderChaptersView();
+      });
+      document.getElementById("filterSectionSelect").addEventListener("change", e => { uiState.chapterFilters.section = e.target.value; renderChaptersView(); });
+      document.getElementById("filterStatusSelect").addEventListener("change", e => { uiState.chapterFilters.status = e.target.value; renderChaptersView(); });
+      document.getElementById("filterTierSelect").addEventListener("change", e => { uiState.chapterFilters.tier = e.target.value; renderChaptersView(); });
+      document.getElementById("sortChaptersSelect").addEventListener("change", e => { uiState.chapterFilters.sort = e.target.value; renderChaptersView(); });
+      document.getElementById("resetChapterFiltersBtn").addEventListener("click", () => {
+        uiState.chapterFilters = { search: "", section: "all", status: "all", tier: "all", sort: "chapter-asc" };
+        chSearch.value = "";
+        chClear.classList.add("hidden");
+        document.getElementById("filterSectionSelect").value = "all";
+        document.getElementById("filterStatusSelect").value = "all";
+        document.getElementById("filterTierSelect").value = "all";
+        document.getElementById("sortChaptersSelect").value = "chapter-asc";
+        renderChaptersView();
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", exportCsvFile);
+      document.getElementById("exportJsonBtn").addEventListener("click", exportJsonBackup);
+      document.getElementById("importJsonInput").addEventListener("change", handleImportJson);
+      document.getElementById("openResetModalBtn").addEventListener("click", () => {
+        document.getElementById("resetConfirmModal").classList.remove("hidden");
+      });
+      document.getElementById("cancelResetModalBtn").addEventListener("click", () => {
+        document.getElementById("resetConfirmModal").classList.add("hidden");
+      });
+      document.getElementById("confirmResetModalBtn").addEventListener("click", () => {
+        appState.progress = {};
+        saveState();
+        document.getElementById("resetConfirmModal").classList.add("hidden");
+        refreshAllViews();
+        showToast("تمامی اطلاعات مطالعه بازنشانی شدند.", "warn");
+      });
+
+      document.getElementById("closeInspectorBtn").addEventListener("click", closeChapterInspector);
+      document.getElementById("chapterInspectorModal").addEventListener("click", e => {
+        if (e.target.id === "chapterInspectorModal") closeChapterInspector();
+      });
+      document.querySelectorAll(".insp-status-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!uiState.inspectedChapter) return;
+          updateChapterProgress(uiState.inspectedChapter, { status: btn.dataset.inspStatus });
+        });
+      });
+      document.getElementById("inspRecordReviewBtn").addEventListener("click", () => {
+        if (uiState.inspectedChapter) recordSpacedReviewToday(uiState.inspectedChapter);
+      });
+      let noteTimer = null;
+      document.getElementById("inspNotesInput").addEventListener("input", e => {
+        if (!uiState.inspectedChapter) return;
+        const val = e.target.value;
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => {
+          updateChapterProgress(uiState.inspectedChapter, { notes: val });
+          const hint = document.getElementById("inspNotesSavedHint");
+          hint.classList.remove("opacity-0");
+          setTimeout(() => hint.classList.add("opacity-0"), 1400);
+        }, 350);
+      });
+      document.getElementById("inspStartPomoBtn").addEventListener("click", () => {
+        const ch = uiState.inspectedChapter;
+        closeChapterInspector();
+        if (ch) startPomodoroForChapter(ch);
+      });
+      document.getElementById("inspAskAiBtn").addEventListener("click", askAiAboutInspectedChapter);
+
+      document.getElementById("aiChatForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const inp = document.getElementById("aiChatInput");
+        const val = inp.value;
+        inp.value = "";
+        sendChatMessage(val);
+      });
+      document.querySelectorAll(".quick-prompt-btn").forEach(btn => {
+        btn.addEventListener("click", () => sendChatMessage(btn.dataset.quickPrompt));
+      });
+      document.getElementById("clearChatBtn").addEventListener("click", () => {
+        uiState.chatHistory = [];
+        renderChatMessages();
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (uiState.activeTab === "analytics") renderActiveAnalyticsChart();
+        }, 200);
+      });
+    }
+
+    window.addEventListener("load", () => {
+      populatePomodoroSelect();
+      bindEvents();
+      applyTheme();
+      updatePomodoroUI();
+      updateKPIsAndInsights();
+      switchChartSubTab("line");
+      switchMainTab("analytics");
+      renderChatMessages();
+    });
+  </script>
+</body>
+</html>
